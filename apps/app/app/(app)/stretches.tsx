@@ -2,7 +2,8 @@
 // Pick muscles and start a short guided routine, or browse and open any one.
 // Opened from a workout with the muscles it trains, it can start straight away.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Switch } from '../../components/Switch';
 import { Pressable } from '../../components/Tap';
 import { SheetFrame } from '../../components/Sheet';
 import { router, useLocalSearchParams } from 'expo-router';

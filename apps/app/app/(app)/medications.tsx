@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Switch } from '../../components/Switch';
 import { Pressable } from '../../components/Tap';
 import { BackLink } from '../../components/BackLink';
 import { router, useFocusEffect } from 'expo-router';
@@ -181,7 +182,8 @@ const s = StyleSheet.create({
   error: { ...type.body, color: color.over },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  // A clear border, so a time that doesn't read can turn it red.
+  input: { ...type.body, backgroundColor: color.raised, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.row, padding: space(3), color: color.iron },
   time: { minWidth: 104, textAlign: 'center', paddingVertical: space(2) },
   button: { ...buttons.filled },
   buttonText: { ...buttons.filledText },

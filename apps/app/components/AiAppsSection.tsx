@@ -2,7 +2,8 @@
 // Model Context Protocol) to read your Forkbell, and optionally log to it.
 // Each key works only at /mcp; remove one and that app loses access at once.
 import { useCallback, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Switch } from './Switch';
 import { Pressable } from './Tap';
 import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
