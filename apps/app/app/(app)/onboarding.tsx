@@ -10,6 +10,8 @@ import { cachedGet } from '../../lib/sync';
 import { Logo } from '../../components/Logo';
 import { Chip } from '../../components/AmountPicker';
 import { color, radius, space, type, textSize } from '../../lib/theme';
+import { buttons } from '../../lib/buttons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 const KG_PER_LB = 0.45359237;
 const STEPS = ['welcome', 'units', 'you', 'goal', 'training', 'targets'] as const;
@@ -122,9 +124,9 @@ export default function Onboarding() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* Back and Skip sit in equal-width slots, so the progress dashes stay centred. */}
         <View style={s.top}>
-          <View style={s.side}>{index > 0 && <Pressable onPress={back} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>}</View>
-          <View style={s.dots}>{STEPS.slice(1).map((x, i) => <View key={x} style={[s.dot, i < index && { backgroundColor: color.accent }]} />)}</View>
-          <View style={[s.side, { alignItems: 'flex-end' }]}><Pressable onPress={() => finish(true)} hitSlop={12}><Text style={[s.link, { color: color.ironSoft }]}>Skip</Text></Pressable></View>
+          <View style={s.side}>{index > 0 && <Pressable onPress={back} style={s.backBtn} accessibilityLabel="Back"><Ionicons name="chevron-back" size={26} color={color.iron} /></Pressable>}</View>
+          <View style={s.dots}>{STEPS.slice(1).map((x, i) => <View key={x} style={[s.dot, i < index && { backgroundColor: color.iron }]} />)}</View>
+          <View style={[s.side, { alignItems: 'flex-end' }]}><Pressable onPress={() => finish(true)} hitSlop={12}><Text style={s.link}>Skip</Text></Pressable></View>
         </View>
         <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
           {step === 'welcome' && (
@@ -154,18 +156,18 @@ export default function Onboarding() {
                 <Chip label="Female" on={sex === 'female'} onPress={() => setSex('female')} />
               </View>
               <Label text="Year you were born" />
-              <TextInput value={birthYear} onChangeText={setBirthYear} keyboardType="number-pad" placeholder="e.g. 2001" style={s.input} maxLength={4} />
+              <TextInput value={birthYear} onChangeText={setBirthYear} placeholderTextColor={color.placeholder} keyboardType="number-pad" placeholder="e.g. 2001" style={s.input} maxLength={4} />
               <Label text="Height" />
               {unit === 'lb' ? (
                 <View style={s.row}>
-                  <TextInput value={ft} onChangeText={setFt} keyboardType="number-pad" placeholder="ft" style={[s.input, { flex: 1 }]} />
-                  <TextInput value={inch} onChangeText={setInch} keyboardType="number-pad" placeholder="in" style={[s.input, { flex: 1 }]} />
+                  <TextInput value={ft} onChangeText={setFt} placeholderTextColor={color.placeholder} keyboardType="number-pad" placeholder="ft" style={[s.input, { flex: 1, minWidth: 0 }]} />
+                  <TextInput value={inch} onChangeText={setInch} placeholderTextColor={color.placeholder} keyboardType="number-pad" placeholder="in" style={[s.input, { flex: 1, minWidth: 0 }]} />
                 </View>
               ) : (
-                <TextInput value={cm} onChangeText={setCm} keyboardType="number-pad" placeholder="cm" style={s.input} />
+                <TextInput value={cm} onChangeText={setCm} placeholderTextColor={color.placeholder} keyboardType="number-pad" placeholder="cm" style={s.input} />
               )}
               <Label text={`Weight now (${unit})`} />
-              <TextInput value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder={unit} style={s.input} />
+              <TextInput value={weight} onChangeText={setWeight} placeholderTextColor={color.placeholder} keyboardType="decimal-pad" placeholder={unit} style={s.input} />
               <Label text="Day to day, outside workouts" />
               <View style={s.chips}>
                 {([['sedentary', 'Mostly sitting'], ['light', 'On my feet some'], ['moderate', 'On my feet a lot'], ['very', 'Physical job']] as const).map(([k, l]) => (
@@ -183,15 +185,18 @@ export default function Onboarding() {
                 ['maintain', 'Maintain', 'Stay where you are.'],
                 ['gain', 'Gain', 'A lean surplus to build size or strength.'],
               ] as const).map(([k, l, d]) => (
-                <Pressable key={k} onPress={() => setGoal(k)} style={[s.option, goal === k && s.optionOn]}>
-                  <Text style={[type.body, { fontWeight: '800' }]}>{l}</Text>
-                  <Text style={type.small}>{d}</Text>
+                <Pressable key={k} onPress={() => setGoal(k)} style={[s.option, goal === k && s.optionOn]} accessibilityRole="radio" accessibilityState={{ selected: goal === k }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[type.body, { fontWeight: '800' }]}>{l}</Text>
+                    <Text style={type.small}>{d}</Text>
+                  </View>
+                  <Ionicons name={goal === k ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={goal === k ? color.iron : color.line} />
                 </Pressable>
               ))}
               {(goal === 'lose' || goal === 'gain') && (
                 <>
                   <Label text={`Goal weight (${unit}, optional)`} />
-                  <TextInput value={goalWeight} onChangeText={setGoalWeight} keyboardType="decimal-pad" placeholder={unit} style={s.input} />
+                  <TextInput value={goalWeight} onChangeText={setGoalWeight} placeholderTextColor={color.placeholder} keyboardType="decimal-pad" placeholder={unit} style={s.input} />
                 </>
               )}
             </Section>
@@ -206,9 +211,12 @@ export default function Onboarding() {
                 ['strength', 'Strength', 'Lift heavier.'],
                 ['both', 'Size and strength', 'A bit of both.'],
               ] as const).map(([k, l, d]) => (
-                <Pressable key={k} onPress={() => setFocus(k)} style={[s.option, focus === k && s.optionOn]}>
-                  <Text style={[type.body, { fontWeight: '800' }]}>{l}</Text>
-                  <Text style={type.small}>{d}</Text>
+                <Pressable key={k} onPress={() => setFocus(k)} style={[s.option, focus === k && s.optionOn]} accessibilityRole="radio" accessibilityState={{ selected: focus === k }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[type.body, { fontWeight: '800' }]}>{l}</Text>
+                    <Text style={type.small}>{d}</Text>
+                  </View>
+                  <Ionicons name={focus === k ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={focus === k ? color.iron : color.line} />
                 </Pressable>
               ))}
               {focus !== 'none' && (
@@ -225,12 +233,14 @@ export default function Onboarding() {
           {step === 'targets' && t && (
             <Section title="Your targets">
               <View style={s.kcalCard}>
-                <Text style={[type.hero, { color: color.accent }]}>{t.kcal.toLocaleString()}</Text>
+                <Text style={[type.hero, type.number]}>{t.kcal.toLocaleString()}</Text>
                 <Text style={type.body}>kcal a day</Text>
               </View>
-              <View style={s.row}>
+              <View style={[s.kcalCard, s.row, { padding: space(4) }]}>
                 <Macro label="Protein" value={t.protein} tint={color.protein} />
+                <View style={s.vline} />
                 <Macro label="Carbs" value={t.carbs} tint={color.carbs} />
+                <View style={s.vline} />
                 <Macro label="Fat" value={t.fat} tint={color.fat} />
               </View>
               {t.why.map((w) => <Text key={w} style={type.small}>• {w}</Text>)}
@@ -269,9 +279,12 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 const Label = ({ text }: { text: string }) => <Text style={[type.small, { marginTop: space(2) }]}>{text}</Text>;
 function Macro({ label, value, tint }: { label: string; value: number; tint: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: color.card, borderRadius: radius.card, padding: space(3), borderTopWidth: 4, borderTopColor: tint, gap: 2 }}>
-      <Text style={type.label}>{label}</Text>
+    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
       <Text style={[type.title, type.number]}>{value} g</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tint }} />
+        <Text style={type.small}>{label}</Text>
+      </View>
     </View>
   );
 }
@@ -282,15 +295,18 @@ const s = StyleSheet.create({
   side: { width: 72 },
   dots: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 22, height: 5, borderRadius: 3, backgroundColor: color.track },
-  link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
+  link: { color: color.ironSoft, fontWeight: '700', fontSize: textSize.body },
+  backBtn: { width: 44, height: 44, justifyContent: 'center', marginLeft: -space(2) },
+  vline: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: color.line },
   content: { padding: space(4), paddingBottom: space(10), gap: space(3), maxWidth: 560, width: '100%', alignSelf: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   row: { flexDirection: 'row', gap: space(2) },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.row, padding: space(3) },
-  option: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), borderWidth: 2, borderColor: color.line, gap: 2 },
-  optionOn: { borderColor: color.accent, backgroundColor: color.infoBg },
+  input: { ...type.body, backgroundColor: color.card, borderRadius: radius.row, padding: space(3), minHeight: 48 },
+  // Transparent border when off, so picking one doesn't shift the layout.
+  option: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, borderRadius: radius.card, padding: space(4), borderWidth: 2, borderColor: 'transparent' },
+  optionOn: { borderColor: color.iron },
   kcalCard: { alignItems: 'center', backgroundColor: color.card, borderRadius: radius.card, padding: space(5) },
-  bottom: { padding: space(4), borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.chalk },
-  primary: { backgroundColor: color.accent, borderRadius: radius.row, paddingVertical: space(4), alignItems: 'center', maxWidth: 560, width: '100%', alignSelf: 'center' },
-  primaryText: { color: color.onAccent, fontWeight: '800', fontSize: textSize.body },
+  bottom: { padding: space(4), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.chalk },
+  primary: { ...buttons.filled, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  primaryText: { ...buttons.filledText },
 });
