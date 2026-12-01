@@ -76,15 +76,15 @@ export function MealShortcuts({ date, meal, onLogged }: { date: string; meal: Me
       {prev !== null && (
         <View style={s.card}>
           <View style={s.head}>
-            <Text style={[type.label, { flex: 1 }]}>Previous {MEAL_NAMES[meal].toLowerCase()}</Text>
+            <Text style={[type.heading, { flex: 1 }]}>Previous {MEAL_NAMES[meal].toLowerCase()}</Text>
             {prev && (
               <>
-                <Pressable onPress={() => setBack(addDaysBetween(prev.date, date) + 1)} hitSlop={8} accessibilityLabel="Earlier">
-                  <Ionicons name="chevron-back" size={20} color={color.accent} />
+                <Pressable onPress={() => setBack(addDaysBetween(prev.date, date) + 1)} style={s.step} accessibilityLabel="Earlier">
+                  <Ionicons name="chevron-back" size={20} color={color.iron} />
                 </Pressable>
                 <Text style={[type.small, { fontWeight: '700' }]}>{dayName(prev.date)}</Text>
-                <Pressable disabled={back <= 1} onPress={() => setBack(1)} hitSlop={8} accessibilityLabel="Most recent" style={back <= 1 && { opacity: 0.3 }}>
-                  <Ionicons name="chevron-forward" size={20} color={color.accent} />
+                <Pressable disabled={back <= 1} onPress={() => setBack(1)} accessibilityLabel="Most recent" style={[s.step, back <= 1 && { opacity: 0.3 }]}>
+                  <Ionicons name="chevron-forward" size={20} color={color.iron} />
                 </Pressable>
               </>
             )}
@@ -110,7 +110,7 @@ export function MealShortcuts({ date, meal, onLogged }: { date: string; meal: Me
 
       {saved.length > 0 && (
         <View style={s.card}>
-          <Text style={type.label}>Saved meals</Text>
+          <Text style={type.heading}>Saved meals</Text>
           {saved.map((m) => (
             <Pressable
               key={m.id}
@@ -120,23 +120,19 @@ export function MealShortcuts({ date, meal, onLogged }: { date: string; meal: Me
               style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
               accessibilityHint="Logs every food in it. Hold to remove it."
             >
-              <View style={s.mealIcon}><Ionicons name="bookmark" size={16} color={color.accent} /></View>
+              <View style={s.mealIcon}><Ionicons name="bookmark-outline" size={16} color={color.iron} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={type.body} numberOfLines={1}>{m.name}</Text>
                 <Text style={type.small} numberOfLines={1}>{m.items.map((i) => i.food.name).join(', ')}</Text>
               </View>
               <Text style={[type.small, type.number, { fontWeight: '700' }]}>{sumEntries(m.items).kcal} kcal</Text>
-              <Ionicons name="add-circle" size={26} color={color.accent} />
+              <View style={s.plus}><Ionicons name="add" size={20} color={color.iron} /></View>
             </Pressable>
           ))}
           <Text style={type.small}>Save more by holding a food in the diary → Select several → Save as meal.</Text>
         </View>
       )}
 
-      <Pressable onPress={() => router.push('/recipes')} style={[s.row, { paddingHorizontal: space(1) }]}>
-        <Ionicons name="restaurant-outline" size={18} color={color.accent} />
-        <Text style={{ color: color.accent, fontWeight: '700' }}>Recipes: build a dish from ingredients</Text>
-      </Pressable>
     </View>
   );
 }
@@ -144,10 +140,12 @@ export function MealShortcuts({ date, meal, onLogged }: { date: string; meal: Me
 const addDaysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
 const s = StyleSheet.create({
-  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(3), gap: space(2), borderWidth: 1, borderColor: color.line },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
+  step: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  plus: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: 4 },
-  mealIcon: { width: 28, height: 28, borderRadius: 9, backgroundColor: color.infoBg, alignItems: 'center', justifyContent: 'center' },
+  mealIcon: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   button: { ...buttons.filled, marginTop: space(1) },
   buttonText: { ...buttons.filledText },
 });

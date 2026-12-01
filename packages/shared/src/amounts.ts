@@ -88,7 +88,11 @@ export function servingWord(label: string | null | undefined): string {
 export function unitsFor(food: AmountFood, prefer: WeightUnit = 'lb'): AmountUnit[] {
   const out: AmountUnit[] = [];
   if (food.servingGrams && food.servingGrams > 0) out.push({ key: 'serving', label: servingWord(food.servingLabel), grams: food.servingGrams, count: true });
-  for (const p of food.portions ?? []) if (p.grams > 0 && !out.some((u) => u.label === p.label.toLowerCase())) out.push({ key: `p:${p.label}`, label: p.label.toLowerCase(), grams: p.grams, count: true });
+  for (const p of food.portions ?? []) {
+    // Food data says "1 cup" or "1 tortillas"; the quantity comes from the amount, so keep just "cup", "tortilla".
+    const label = p.label.toLowerCase().replace(/^\s*1\s+/, '').replace(/^([a-z]+)s$/, (w, x: string) => (/[su]$/.test(x) ? w : x));
+    if (p.grams > 0 && !out.some((u) => u.label === label)) out.push({ key: `p:${p.label}`, label, grams: p.grams, count: true });
+  }
   const weights = prefer === 'lb' ? ['oz', 'g', 'lb'] : ['g', 'oz', 'kg'];
   const liquid = isLiquid(food);
   if (liquid) {

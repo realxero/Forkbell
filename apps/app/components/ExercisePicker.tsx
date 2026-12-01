@@ -121,7 +121,15 @@ export function ExercisePicker({
           />
         ) : (
           <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
-            <TextInput value={q} onChangeText={setQ} placeholder="Search exercises" style={s.input} autoCorrect={false} />
+            <View style={s.search}>
+              <Ionicons name="search" size={18} color={color.ironSoft} />
+              <TextInput value={q} onChangeText={setQ} placeholder="Search exercises" placeholderTextColor={color.placeholder} style={s.searchInput} autoCorrect={false} accessibilityLabel="Search exercises" />
+              {q.length > 0 && (
+                <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel="Clear search">
+                  <Ionicons name="close-circle" size={18} color={color.ironSoft} />
+                </Pressable>
+              )}
+            </View>
             <ChipRow>
               <Chip label="All" on={!muscle} onPress={() => setMuscle(null)} />
               {MUSCLES.map((m) => (
@@ -143,17 +151,19 @@ export function ExercisePicker({
             {error && <Text style={s.error}>{error}</Text>}
             {!list && !error && <SkeletonRows rows={6} />}
             {used.length > 0 && <Text style={s.section}>You’ve done these</Text>}
-            {used.map((e) => <Row key={e.id} e={e} onPress={() => onPick(e)} />)}
+            {used.length > 0 && <View style={s.group}>{used.map((e, i) => <Row key={e.id} first={i === 0} e={e} onPress={() => onPick(e)} />)}</View>}
             {rest.length > 0 && <Text style={s.section}>{used.length ? 'Everything else' : 'Exercises'}</Text>}
-            {visibleRest.map((e) => <Row key={e.id} e={e} onPress={() => onPick(e)} />)}
+            {visibleRest.length > 0 && <View style={s.group}>{visibleRest.map((e, i) => <Row key={e.id} first={i === 0} e={e} onPress={() => onPick(e)} />)}</View>}
             {rest.length > visibleRest.length && (
               <Pressable onPress={() => setLimit(limit + 120)} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <Text style={s.link}>Show more ({rest.length - visibleRest.length} left)</Text>
               </Pressable>
             )}
             {list && shown.length === 0 && <Text style={type.body}>Nothing matches. Create it below.</Text>}
-            <Pressable onPress={() => setCreating(true)} style={{ paddingVertical: space(3) }}>
-              <Text style={s.link}>Create your own exercise</Text>
+            <Pressable onPress={() => setCreating(true)} style={[s.group, s.row, { marginTop: space(3) }]}>
+              <View style={s.badge}><Ionicons name="create-outline" size={18} color={color.iron} /></View>
+              <Text style={[type.body, { flex: 1 }]}>Create your own exercise</Text>
+              <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
             </Pressable>
           </ScrollView>
         )}
@@ -180,10 +190,11 @@ export function ExercisePicker({
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Row({ e, onPress }: { e: Listed; onPress: () => void }) {
+function Row({ e, onPress, first }: { e: Listed; onPress: () => void; first?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.row, { flexDirection: 'row', alignItems: 'center', gap: space(3) }, pressed && { opacity: 0.7 }]}>
-      <Thumb e={e} />
+    <Pressable onPress={onPress} style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}>
+      {!first && <View style={s.rowLine} />}
+      <Thumb e={e} size={44} />
       <View style={{ flex: 1 }}>
         <Text style={type.body}>{e.name}</Text>
         <Text style={type.small}>
@@ -191,6 +202,7 @@ function Row({ e, onPress }: { e: Listed; onPress: () => void }) {
           {e.custom ? ' · yours' : ''}
         </Text>
       </View>
+      <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
     </Pressable>
   );
 }
@@ -275,7 +287,12 @@ const s = StyleSheet.create({
   list: { padding: space(4), gap: space(2), paddingBottom: space(16), maxWidth: 640, width: '100%', alignSelf: 'center' },
   input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
   section: { ...type.small, fontWeight: '700', marginTop: space(3) },
-  row: { backgroundColor: color.card, padding: space(3), borderRadius: radius.input },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(3), paddingHorizontal: space(4), minHeight: 56 },
+  rowLine: { position: 'absolute', top: 0, right: 0, left: space(4) + 44 + space(3), height: StyleSheet.hairlineWidth, backgroundColor: color.line },
+  group: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
+  badge: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 48, paddingHorizontal: space(4), borderRadius: radius.pill, backgroundColor: color.card },
+  searchInput: { ...type.body, flex: 1, paddingVertical: space(3), outlineStyle: 'none' } as object,
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   error: { ...type.body, color: color.over },
   button: { ...buttons.filled, marginTop: space(3) },

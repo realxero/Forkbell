@@ -6,6 +6,8 @@
 import { useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
+import { BackLink } from '../../components/BackLink';
+import { buttons } from '../../lib/buttons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -77,7 +79,7 @@ export default function Scan() {
     return (
       <SafeAreaView style={s.screen}>
         <View style={s.content}>
-          <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+          <BackLink />
           <Text style={type.pageTitle}>Measure with LiDAR</Text>
           <Text style={type.body}>This needs the Forkbell app on an iPhone or iPad Pro with LiDAR, in a build that includes the LiDAR camera. Weighing on a scale works everywhere.</Text>
         </View>
@@ -87,7 +89,7 @@ export default function Scan() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+        <BackLink />
         <Text style={type.pageTitle}>Measure with LiDAR</Text>
         <Text style={type.small}>{MEAL_NAMES[meal]}{date === todayLocal() ? '' : ` · ${date}`}</Text>
 
@@ -98,14 +100,14 @@ export default function Scan() {
             </Text>
             <Text style={type.small}>Works best on a flat plate. In a deep bowl the sensor can’t see the bottom, so weigh it instead.</Text>
             <Pressable onPress={measure} style={s.primary}>
-              <Ionicons name="scan-outline" size={22} color={color.onAccent} />
+              <Ionicons name="scan-outline" size={22} color={color.chalk} />
               <Text style={s.primaryText}>Open the LiDAR camera</Text>
             </Pressable>
           </>
         )}
         {stage === 'finding' && (
           <View style={{ alignItems: 'center', gap: space(3), marginVertical: space(6) }}>
-            <ActivityIndicator color={color.accent} />
+            <ActivityIndicator color={color.ironSoft} />
             <Text style={type.body}>Bell is finding each food…</Text>
           </View>
         )}
@@ -201,13 +203,13 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.chalk },
   content: { padding: space(4), paddingBottom: space(16), gap: space(3), maxWidth: 640, width: '100%', alignSelf: 'center' },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
-  primary: { flexDirection: 'row', gap: space(2), alignItems: 'center', justifyContent: 'center', backgroundColor: color.accent, borderRadius: radius.row, paddingVertical: space(4) },
-  primaryText: { color: color.onAccent, fontWeight: '800', fontSize: textSize.body },
+  primary: { ...buttons.filled, flexDirection: 'row', gap: space(2) },
+  primaryText: { ...buttons.filledText },
   photo: { width: '100%', overflow: 'hidden', borderRadius: radius.card, backgroundColor: color.raised },
-  card: { backgroundColor: color.card, borderRadius: radius.row, padding: space(3), gap: space(2) },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderRadius: radius.row, padding: space(3), color: color.iron },
   grams: { width: 100, fontSize: textSize.title, fontWeight: '800', textAlign: 'center' },
   dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   dotText: { color: color.onAccent, fontWeight: '800', fontSize: textSize.small },

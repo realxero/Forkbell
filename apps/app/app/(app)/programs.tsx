@@ -8,6 +8,7 @@ import { cachedGet } from '../../lib/sync';
 import { api, del, post } from '../../lib/api';
 import { confirm } from '../../lib/confirm';
 import { color, space, type, textSize, radius } from '../../lib/theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SkeletonCards } from '../../components/Skeleton';
 import { buttons } from '../../lib/buttons';
 import { useViewing } from '../../lib/profile';
@@ -84,11 +85,11 @@ export default function Programs() {
                 <View style={{ flex: 1 }}>
                   <Text style={type.body}>
                     {r.name}
-                    {r.id === active.nextRoutineId ? '  · next' : ''}
+                    {r.id === active.nextRoutineId && <Text style={{ color: color.ironSoft }}>  · next</Text>}
                   </Text>
                   <Text style={type.small} numberOfLines={1}>{r.exercises.map((e) => e.exercise.name).join(' · ') || 'No exercises yet'}</Text>
                 </View>
-                <Text style={s.link}>Edit</Text>
+                <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
               </Pressable>
             ))}
             {!readOnly && <View style={s.inline}>
@@ -179,14 +180,14 @@ const s = StyleSheet.create({
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   error: { ...type.body, color: color.over },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.chalk, borderRadius: radius.input, padding: space(3) },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.raised, borderRadius: radius.row, padding: space(3), minHeight: 56 },
   section: { ...type.small, fontWeight: '700', marginTop: space(3) },
   inline: { flexDirection: 'row', gap: space(2), alignItems: 'center' },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderRadius: radius.row, padding: space(3), minHeight: 44 },
   small: { ...buttons.small },
   smallText: { ...buttons.smallText },
   button: { ...buttons.filled, marginTop: space(1) },
   buttonText: { ...buttons.filledText },
   tap: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
-  badge: { ...type.label, color: color.iron, backgroundColor: color.infoBg, paddingHorizontal: space(2), paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' },
+  badge: { fontSize: textSize.small, fontWeight: '700', color: color.iron, backgroundColor: color.raised, paddingHorizontal: space(3), paddingVertical: 4, borderRadius: radius.pill, overflow: 'hidden' },
 });

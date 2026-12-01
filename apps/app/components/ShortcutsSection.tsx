@@ -146,5 +146,5 @@ const s = StyleSheet.create({
   button: { ...buttons.small },
   buttonText: { ...buttons.smallText },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
-  num: { width: 24, height: 24, borderRadius: 12, overflow: 'hidden', textAlign: 'center', lineHeight: 24, fontWeight: '800', fontSize: textSize.small, color: color.onAccent, backgroundColor: color.accent },
+  num: { width: 24, height: 24, borderRadius: 12, overflow: 'hidden', textAlign: 'center', lineHeight: 24, fontWeight: '800', fontSize: textSize.small, color: color.iron, backgroundColor: color.raised },
 });

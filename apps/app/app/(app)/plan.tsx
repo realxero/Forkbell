@@ -12,6 +12,7 @@ import { Chip, MEAL_NAMES } from '../../components/AmountPicker';
 import { FoodIcon } from '../../components/FoodIcon';
 import { color, space, type, textSize, radius } from '../../lib/theme';
 import { SkeletonCards } from '../../components/Skeleton';
+import { BackLink } from '../../components/BackLink';
 import { buttons } from '../../lib/buttons';
 
 const label = (date: string, today: string) => {
@@ -72,7 +73,7 @@ export default function Plan() {
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.head}>
-          <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+          <BackLink />
           <Pressable onPress={() => router.push({ pathname: '/shopping' })} hitSlop={12}><Text style={s.link}>Shopping list</Text></Pressable>
         </View>
         <Text style={type.pageTitle}>Plan</Text>
@@ -132,7 +133,7 @@ export default function Plan() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.chalk },
   content: { padding: space(4), paddingBottom: space(16), gap: space(3), maxWidth: 640, width: '100%', alignSelf: 'center' },
-  head: { flexDirection: 'row', justifyContent: 'space-between' },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   error: { ...type.body, color: color.over },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },

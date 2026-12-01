@@ -98,11 +98,11 @@ function OneRepMax({ advanced }: { advanced: boolean }) {
       <Text style={type.title} accessibilityRole="header">One-rep max</Text>
       <View style={s.inputs}>
         <View style={{ flex: 1, gap: space(1) }}>
-          <Text style={type.label}>WEIGHT ({units.unit})</Text>
+          <Text style={type.label}>Weight ({units.unit})</Text>
           <TextInput value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder={units.unit === 'lb' ? '185' : '85'} placeholderTextColor={color.placeholder} style={s.input} accessibilityLabel={`Weight (${units.unit})`} />
         </View>
         <View style={{ flex: 1, gap: space(1) }}>
-          <Text style={type.label}>REPS</Text>
+          <Text style={type.label}>Reps</Text>
           <TextInput value={reps} onChangeText={setReps} keyboardType="number-pad" placeholder="5" placeholderTextColor={color.placeholder} style={s.input} accessibilityLabel="Reps" />
         </View>
       </View>
@@ -111,7 +111,7 @@ function OneRepMax({ advanced }: { advanced: boolean }) {
       {max !== null && (
         <>
           <View accessible accessibilityLabel={`Estimated one-rep max ${units.roundLabel(max)}`} accessibilityLiveRegion="polite">
-            <Text style={type.label}>ESTIMATED MAX</Text>
+            <Text style={type.label}>Estimated max</Text>
             <Text style={[type.pageTitle, type.number]}>{units.roundLabel(max)}</Text>
           </View>
           {advanced && (
@@ -173,7 +173,7 @@ function useLength() {
 function Field({ label, value, onChange, placeholder, decimal = true }: { label: string; value: string; onChange: (t: string) => void; placeholder?: string; decimal?: boolean }) {
   return (
     <View style={{ flex: 1, minWidth: 120, gap: space(1) }}>
-      <Text style={type.label}>{label.toUpperCase()}</Text>
+      <Text style={type.label}>{label}</Text>
       <TextInput value={value} onChangeText={onChange} keyboardType={decimal ? 'decimal-pad' : 'number-pad'} placeholder={placeholder} placeholderTextColor={color.placeholder} style={s.input} accessibilityLabel={label} />
     </View>
   );
@@ -207,7 +207,7 @@ function AboutYou({ about, set, activity }: { about: About; set: (a: Partial<Abo
 function Result({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 160, gap: 2 }} accessible accessibilityLabel={`${label}: ${value}${note ? `. ${note}` : ''}`}>
-      <Text style={type.label}>{label.toUpperCase()}</Text>
+      <Text style={type.label}>{label}</Text>
       <Text style={[type.pageTitle, type.number]}>{value}</Text>
       {note && <Text style={type.small}>{note}</Text>}
     </View>
@@ -383,7 +383,7 @@ const s = StyleSheet.create({
   inputs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(3) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   results: { flexDirection: 'row', flexWrap: 'wrap', gap: space(4), paddingVertical: space(2) },
-  input: { ...type.body, ...type.number, backgroundColor: color.chalk, borderRadius: radius.input, borderWidth: 1, borderColor: color.line, padding: space(3), color: color.iron },
+  input: { ...type.body, ...type.number, backgroundColor: color.raised, borderRadius: radius.row, padding: space(3), color: color.iron },
   table: { gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(2), paddingHorizontal: space(3), borderRadius: radius.input },
   rowOn: { backgroundColor: color.raised },

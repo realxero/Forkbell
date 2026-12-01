@@ -447,7 +447,7 @@ export default function Diary() {
                         >
                           {selected ? (
                             <View style={[s.check, selected.includes(e.id) && s.checkOn]}>
-                              <Check on={selected.includes(e.id)} tint={color.onAccent} />
+                              <Check on={selected.includes(e.id)} tint={color.chalk} />
                             </View>
                           ) : (
                             <FoodIcon name={e.food.name} brand={e.food.brand} size={36} />
@@ -651,7 +651,7 @@ const s = StyleSheet.create({
   check: { width: 38, height: 38, borderRadius: radius.pill, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   eatTap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -3 },
   eatCircle: { width: 26, height: 26, borderRadius: radius.pill, borderWidth: 2, borderStyle: 'dashed', borderColor: color.ironSoft },
-  checkOn: { backgroundColor: color.accent, borderColor: color.accent },
+  checkOn: { backgroundColor: color.iron, borderColor: color.iron },
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   flag: { flex: 1, fontSize: textSize.label, color: color.warnText, fontWeight: '600' },
   finish: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },

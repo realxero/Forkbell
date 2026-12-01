@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
+import { BackLink } from '../../components/BackLink';
 import { shareText } from '../../lib/share';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -46,7 +47,7 @@ export default function Shopping() {
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <View style={s.head}>
-          <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+          <BackLink />
           <Pressable onPress={() => void shareText(asText())} hitSlop={12}><Text style={s.link}>Share</Text></Pressable>
         </View>
         <Text style={type.pageTitle}>Shopping list</Text>
@@ -70,7 +71,7 @@ export default function Shopping() {
           </View>
         ))}
         <View style={s.row}>
-          <TextInput value={text} onChangeText={setText} placeholder="Add an item" style={[s.input, { flex: 1 }]} onSubmitEditing={() => { if (text.trim()) save({ ...saved, extra: [...saved.extra, text.trim()] }); setText(''); }} />
+          <TextInput value={text} onChangeText={setText} placeholder="Add an item" placeholderTextColor={color.placeholder} returnKeyType="done" style={[s.input, { flex: 1 }]} onSubmitEditing={() => { if (text.trim()) save({ ...saved, extra: [...saved.extra, text.trim()] }); setText(''); }} />
         </View>
         {(saved.ticked.length > 0 || saved.extra.length > 0) && (
           <Pressable onPress={() => save({ ticked: [], extra: [] })}><Text style={[s.link, { color: color.over }]}>Clear ticks and added items</Text></Pressable>
@@ -83,12 +84,12 @@ export default function Shopping() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.chalk },
   content: { padding: space(4), paddingBottom: space(16), gap: space(3), maxWidth: 640, width: '100%', alignSelf: 'center' },
-  head: { flexDirection: 'row', justifyContent: 'space-between' },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   error: { ...type.body, color: color.over },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 44 },
+  box: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: color.iron, borderColor: color.iron },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.card, borderRadius: radius.row, padding: space(3), minHeight: 48, color: color.iron },
 });

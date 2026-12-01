@@ -118,7 +118,7 @@ const sepFor = (f: Field): '.' | ':' | null => (f === 'reps' || f === 'seconds' 
 const fieldName = (f: Field, unit: 'lb' | 'kg') => (f === 'weight' ? unit : f === 'rpe' ? 'RPE' : f === 'distance' ? (unit === 'lb' ? 'miles' : 'km') : f);
 
 /** A rest kept on the phone, so leaving the workout screen doesn't lose it. */
-type KeptRest = { end: number; total: number; next: string | null; short: string | null; planned: number; startedAt: number };
+type KeptRest = { end: number; total: number; next: string | null; short: string | null; planned: number; startedAt: number; at?: number | null };
 const restKey = (workoutId: string) => `device:rest:${workoutId}`;
 
 /**
@@ -245,11 +245,19 @@ export default function WorkoutScreen() {
   // Leaving the screen keeps it; Skip, Finish and Discard cancel it.
   const restNext = useRef<string | null>(keptLive?.next ?? null);
   const restShort = useRef<string | null>(keptLive?.short ?? null);
+  // Which exercise is next. The words are worked out from the live workout, so changing
+  // the next set's weight or reps during the rest shows up on the timer and the alert.
+  const restAt = useRef<number | null>(keptLive?.at ?? null);
+  if (restEnd && w && restAt.current !== null) {
+    restNext.current = nextLabel(w.exercises, restAt.current, units.unit, units.show) ?? restNext.current;
+    restShort.current = nextShort(w.exercises, restAt.current) ?? restShort.current;
+  }
+  const nextNow = restEnd ? restNext.current : null;
   useEffect(() => {
     if (restEnd) void scheduleRestAlert(restEnd, restNext.current).catch(() => {});
     else void cancelRestAlert();
-    writeCache(restKey(id), restEnd ? ({ end: restEnd, total: restTotal, next: restNext.current, short: restShort.current, planned: restPlan.current.planned, startedAt: restPlan.current.startedAt } satisfies KeptRest) : null);
-  }, [restEnd]); // eslint-disable-line react-hooks/exhaustive-deps
+    writeCache(restKey(id), restEnd ? ({ end: restEnd, total: restTotal, next: restNext.current, short: restShort.current, planned: restPlan.current.planned, startedAt: restPlan.current.startedAt, at: restAt.current } satisfies KeptRest) : null);
+  }, [restEnd, nextNow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The lock screen card (iPhone Live Activity): sets done, or the rest countdown and what's next.
   // It stays up when you leave this screen; finishing or discarding takes it down.
@@ -454,6 +462,7 @@ export default function WorkoutScreen() {
     }
     if (then.rest > 0) {
       // For the notification and the coach: another set of this, or the next exercise.
+      restAt.current = then.next;
       restNext.current = nextLabel(list, then.next, units.unit, units.show) ?? nextName;
       restShort.current = nextShort(list, then.next);
       told.current = new Set();
@@ -814,8 +823,9 @@ export default function WorkoutScreen() {
             />
           ))}
 
-          <Pressable onPress={() => setPicker(true)} style={s.addExercise}>
-            <Text style={s.addText}>+ Add exercise</Text>
+          <Pressable onPress={() => setPicker(true)} style={s.addExercise} accessibilityRole="button">
+            <Ionicons name="add" size={20} color={color.iron} />
+            <Text style={s.addText}>Add exercise</Text>
           </Pressable>
           <Pressable onPress={discard} style={{ alignSelf: 'center', padding: space(4) }}>
             <Text style={[s.link, { color: color.over }]}>{w.finishedAt ? 'Delete workout' : 'Discard workout'}</Text>
@@ -981,7 +991,7 @@ function ExerciseCard(props: {
     <View style={[s.card, group && s.grouped, group && group.at > 1 && s.groupedNext]}>
       {group && (
         <View style={s.groupTag} accessibilityLabel={`${group.of > 2 ? 'Circuit' : 'Superset'} ${group.letter}, exercise ${group.at} of ${group.of}. Straight on to the next, rest after the last.`}>
-          <Ionicons name={group.at < group.of ? 'arrow-down' : 'refresh'} size={13} color={color.onAccent} />
+          <Ionicons name={group.at < group.of ? 'arrow-down' : 'refresh'} size={13} color={color.chalk} />
           <Text style={s.groupTagText}>
             {group.of > 2 ? 'Circuit' : 'Superset'} {group.letter} · {group.at} of {group.of}
             {group.at < group.of ? ' · then straight on' : ' · then rest'}
@@ -1217,10 +1227,10 @@ const s = StyleSheet.create({
   error: { ...type.body, color: color.over },
   hint: { ...type.small, color: color.over, textAlign: 'center' },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(1) },
-  grouped: { borderLeftWidth: 4, borderLeftColor: color.accent },
+  grouped: { borderLeftWidth: 4, borderLeftColor: color.iron },
   groupedNext: { marginTop: -space(2), borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  groupTag: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: color.accent, borderRadius: radius.pill, paddingHorizontal: space(2), paddingVertical: 2, marginBottom: space(1) },
-  groupTagText: { color: color.onAccent, fontSize: textSize.label, fontWeight: '800' },
+  groupTag: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: color.iron, borderRadius: radius.pill, paddingHorizontal: space(2), paddingVertical: 2, marginBottom: space(1) },
+  groupTagText: { color: color.chalk, fontSize: textSize.small, fontWeight: '700' },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space(2), marginBottom: space(1) },
   dots: { fontSize: textSize.stat, color: color.ironSoft, paddingHorizontal: space(1), lineHeight: 26 },
   setHead: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingVertical: space(1) },
@@ -1250,8 +1260,8 @@ const s = StyleSheet.create({
   addSetText: { color: color.iron, fontWeight: '700', fontSize: textSize.control },
   footLink: { minHeight: 44, justifyContent: 'center' },
   footIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  addText: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
-  addExercise: { borderWidth: 1, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.card, padding: space(4), alignItems: 'center', backgroundColor: color.card },
+  addText: { color: color.iron, fontWeight: '700', fontSize: textSize.body },
+  addExercise: { flexDirection: 'row', gap: space(2), alignSelf: 'center', alignItems: 'center', backgroundColor: color.card, borderRadius: radius.pill, paddingHorizontal: space(5), minHeight: 48 },
   rest: { position: 'absolute', left: space(3), right: space(3), bottom: space(3), backgroundColor: color.iron, borderRadius: radius.card, padding: space(4), overflow: 'hidden', maxWidth: 616, alignSelf: 'center' },
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color.restFill },
   hr: { color: color.onAccent, fontWeight: '800', backgroundColor: color.over, borderRadius: radius.input, overflow: 'hidden', paddingHorizontal: space(2), paddingVertical: 2 },

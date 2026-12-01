@@ -11,6 +11,7 @@ import { TextInput } from 'react-native';
 import { removeWithUndo } from '../../components/EntryMenu';
 import { AmountPicker } from '../../components/AmountPicker';
 import { color, space, type, textSize, radius } from '../../lib/theme';
+import { buttons } from '../../lib/buttons';
 import { SkeletonCards } from '../../components/Skeleton';
 import { TimeField } from '../../components/TimeField';
 
@@ -160,10 +161,10 @@ function FixNumbers({ entry, onDone }: { entry: DiaryEntry; onDone: () => void }
 }
 
 const s = StyleSheet.create({
-  fix: { gap: space(2), marginHorizontal: space(4), marginTop: space(2), padding: space(3), borderRadius: radius.card, backgroundColor: color.card, borderWidth: 1, borderColor: color.line },
+  fix: { gap: space(2), marginHorizontal: space(4), marginTop: space(2), padding: space(4), borderRadius: radius.card, backgroundColor: color.card },
   input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(2) },
-  save: { backgroundColor: color.accent, borderRadius: radius.input, paddingVertical: space(3), alignItems: 'center' },
-  saveText: { color: color.onAccent, fontWeight: '700', fontSize: textSize.control },
+  save: { ...buttons.filled },
+  saveText: { ...buttons.filledText },
   screen: { flex: 1, backgroundColor: color.chalk },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space(4) },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },

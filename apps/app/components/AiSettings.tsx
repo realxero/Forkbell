@@ -4,6 +4,7 @@ import { Pressable } from './Tap';
 import { api, del, post, put } from '../lib/api';
 import { Chip } from './AmountPicker';
 import { color, radius, space, type, textSize } from '../lib/theme';
+import { buttons } from '../lib/buttons';
 
 type Provider = 'gemini' | 'anthropic' | 'openai' | 'custom';
 type Info = {
@@ -149,11 +150,11 @@ export function AiSettings() {
 }
 
 const s = StyleSheet.create({
-  card: { gap: space(3), marginTop: space(6), padding: space(4), backgroundColor: color.card, borderRadius: radius.card, borderWidth: 1, borderColor: color.line },
+  card: { gap: space(3), marginTop: space(6), padding: space(4), backgroundColor: color.card, borderRadius: radius.card },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
-  primary: { backgroundColor: color.accent, borderRadius: radius.input, paddingVertical: space(3), paddingHorizontal: space(6) },
-  primaryText: { color: color.onAccent, fontWeight: '700', fontSize: textSize.body },
+  primary: { ...buttons.filled, paddingHorizontal: space(6) },
+  primaryText: { ...buttons.filledText },
   secondary: { borderWidth: 1, borderColor: color.line, borderRadius: radius.input, paddingVertical: space(3), alignItems: 'center' },
 });

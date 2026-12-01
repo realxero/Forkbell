@@ -165,11 +165,13 @@ export function listenForReminderTaps(): () => void {
 // The rest timer --------------------------------------------------------------
 
 /** Buzz when the rest ends, even with the phone locked. Replaces any earlier one. */
+// Each schedule or cancel bumps this; a call that finishes after a newer one does nothing.
+let restGen = 0;
 export async function scheduleRestAlert(endsAt: number, next: string | null) {
   if (!remindersSupported || !reminderSettings().rest) return;
-  await cancelRestAlert();
+  const gen = ++restGen;
   const seconds = Math.round((endsAt - Date.now()) / 1000);
-  if (seconds < 3) return;
+  if (seconds < 3) return cancelRestAlert();
   const perm = await Notifications.getPermissionsAsync().catch(() => null);
   if (!perm?.granted) {
     // Asked once, the first time a rest starts; after that it's up to Settings.
@@ -177,6 +179,9 @@ export async function scheduleRestAlert(endsAt: number, next: string | null) {
     writeCache('device:rest-asked', true);
     if (!(await Notifications.requestPermissionsAsync()).granted) return;
   }
+  if (gen !== restGen) return;
+  // Same identifier replaces the pending one. No cancel first: on iOS the removal runs
+  // later and can take the new alert with it, so a changed rest went silent.
   await Notifications.scheduleNotificationAsync({
     identifier: REST_ID,
     content: { title: 'Rest over', body: next ? `Next up: ${next}` : 'Time for your next set.', sound: 'default', data: { kind: 'rest' } },
@@ -186,6 +191,7 @@ export async function scheduleRestAlert(endsAt: number, next: string | null) {
 
 export async function cancelRestAlert() {
   if (!remindersSupported) return;
+  restGen++;
   await Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => {});
 }
 
