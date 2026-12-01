@@ -193,7 +193,7 @@ const s = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space(3), borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
   chipText: { color: color.iron, fontWeight: '700', fontSize: textSize.control },
   page: { flex: 1, padding: space(4), gap: space(3) },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   primary: buttons.filled,
   primaryText: buttons.filledText,
   secondary: buttons.quiet,

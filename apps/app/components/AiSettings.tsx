@@ -152,7 +152,7 @@ export function AiSettings() {
 const s = StyleSheet.create({
   card: { gap: space(3), marginTop: space(6), padding: space(4), backgroundColor: color.card, borderRadius: radius.card },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
   primary: { ...buttons.filled, paddingHorizontal: space(6) },
   primaryText: { ...buttons.filledText },

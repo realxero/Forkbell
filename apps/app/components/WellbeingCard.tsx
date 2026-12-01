@@ -128,7 +128,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  input: { ...type.body, width: 80, textAlign: 'center', backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(2) },
+  input: { ...type.body, width: 80, textAlign: 'center', backgroundColor: color.raised, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(2) },
   small: { ...buttons.small, alignSelf: 'flex-start' },
   smallText: { ...buttons.smallText },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },

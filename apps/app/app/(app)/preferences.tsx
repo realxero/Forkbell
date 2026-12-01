@@ -210,6 +210,6 @@ const s = StyleSheet.create({
   label: { ...type.small, marginTop: space(2) },
   note: { ...type.small },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(1) },
 });

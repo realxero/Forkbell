@@ -227,17 +227,15 @@ function Stat({ label, value, tint, of, amount }: { label: string; value: string
         {share !== null && <View style={{ height: 4, width: `${Math.max(share * 100, amount > 0 ? 4 : 0)}%`, backgroundColor: tint }} />}
       </View>
       <Text style={[type.title, type.number]}>{value}</Text>
-      <Text style={type.small}>
-        {label}
-        {share !== null ? ` · ${Math.round(share * 100)}%` : ''}
-      </Text>
+      <Text style={type.small} numberOfLines={1}>{label}</Text>
+      {share !== null && <Text style={[type.small, type.number]}>{Math.round(share * 100)}%</Text>}
     </View>
   );
 }
 
 const s = StyleSheet.create({
   list: { padding: space(4), gap: space(2), paddingBottom: space(16), maxWidth: 640, width: '100%', alignSelf: 'center' },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(2) },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, borderWidth: 1, borderColor: color.line, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(2), backgroundColor: color.card },
   chipOn: { backgroundColor: color.iron, borderColor: color.iron },

@@ -131,6 +131,6 @@ export function FoodSkeleton() {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3), borderWidth: 1, borderColor: color.line },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
 });

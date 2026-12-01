@@ -57,6 +57,6 @@ export function MealSlotsEditor({ prefs, onChange }: { prefs: Preferences; onCha
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  input: { ...type.body, flex: 1, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: space(3), paddingVertical: space(2), color: color.iron },
+  input: { ...type.body, flex: 1, backgroundColor: color.card, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, paddingHorizontal: space(3), paddingVertical: space(2), color: color.iron },
   note: { ...type.small },
 });

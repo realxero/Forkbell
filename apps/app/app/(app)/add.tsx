@@ -576,7 +576,7 @@ const s = StyleSheet.create({
   line: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginLeft: space(4) + 32 + space(3) },
   rowLine: { position: 'absolute', top: 0, right: 0, left: space(4) + 36 + space(3), height: StyleSheet.hairlineWidth, backgroundColor: color.line },
   list: { padding: space(4), gap: space(2), paddingBottom: space(16), maxWidth: 640, width: '100%', alignSelf: 'center' },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   scanButton: { backgroundColor: color.iron, borderRadius: radius.input, paddingHorizontal: space(4), paddingVertical: space(3) },
   scanText: { color: color.chalk, fontWeight: '700', fontSize: textSize.body },

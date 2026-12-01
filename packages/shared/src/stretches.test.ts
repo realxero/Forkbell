@@ -37,7 +37,7 @@ test('a cool-down covers each muscle once before doubling up, and stops at the c
 });
 
 test('doses and timing', () => {
-  assert.equal(stretchDose({ kind: 'static', sides: true }).label, 'Hold 30 s each side, easy breathing');
+  assert.equal(stretchDose({ kind: 'static', sides: true }).label, 'Hold 60 s each side, easy breathing');
   assert.equal(stretchSeconds({ kind: 'roll', sides: true }), 90);
   assert.equal(stretchSeconds({ kind: 'dynamic', sides: false }), 30);
 });
