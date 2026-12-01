@@ -66,3 +66,10 @@ test('drinks: known by a drinks brand or a bottle serving, not by a food name th
   assert.equal(isLiquid({ name: 'Monster cookie', brand: null, servingGrams: null, servingLabel: null, portions: [] }), false);
   assert.equal(isLiquid({ name: 'Lemon thing', servingGrams: 500, servingLabel: '1 bottle', portions: [] }), true);
 });
+
+test('portion labels from food data do not repeat the number', () => {
+  const tortilla = { name: 'Tortilla, Corn', brand: null, per100: { kcal: 218, protein: 6, carbs: 45, fat: 3 }, servingGrams: null, servingLabel: null, portions: [{ label: '1 tortillas', grams: 26 }, { label: '1 cup', grams: 140 }] };
+  assert.equal(entryAmountText({ grams: 26, food: tortilla }), '1 tortilla (26 g)');
+  assert.equal(entryAmountText({ grams: 52, food: tortilla }), '2 tortillas (52 g)');
+  assert.equal(entryAmountText({ grams: 140, food: tortilla }), '1 cup (140 g)');
+});

@@ -10,6 +10,7 @@ import { confirm } from '../../lib/confirm';
 import { formatDuration } from '../../lib/units';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { color, space, type, textSize, radius } from '../../lib/theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SkeletonCards } from '../../components/Skeleton';
 
 /** Edit one training day: its name, exercises, sets, rep range and rest. */
@@ -107,9 +108,9 @@ export default function RoutineEditor() {
                 )}
                 <View style={s.row}>
                   <Text style={[type.body, { fontWeight: '700', flex: 1 }]}>{x.exercise.name}</Text>
-                  <Pressable onPress={() => move(i, -1)} hitSlop={6} accessibilityLabel={`Move ${x.exercise.name} up`}><Text style={s.icon}>↑</Text></Pressable>
-                  <Pressable onPress={() => move(i, 1)} hitSlop={6} accessibilityLabel={`Move ${x.exercise.name} down`}><Text style={s.icon}>↓</Text></Pressable>
-                  <Pressable onPress={() => setItems((l) => regroup(l!.filter((_, j) => j !== i)))} hitSlop={6} accessibilityLabel={`Remove ${x.exercise.name}`}><Text style={[s.icon, { color: color.over }]}>✕</Text></Pressable>
+                  <Pressable onPress={() => move(i, -1)} style={s.iconTap} accessibilityLabel={`Move ${x.exercise.name} up`}><Ionicons name="chevron-up" size={20} color={color.ironSoft} /></Pressable>
+                  <Pressable onPress={() => move(i, 1)} style={s.iconTap} accessibilityLabel={`Move ${x.exercise.name} down`}><Ionicons name="chevron-down" size={20} color={color.ironSoft} /></Pressable>
+                  <Pressable onPress={() => setItems((l) => regroup(l!.filter((_, j) => j !== i)))} style={s.iconTap} accessibilityLabel={`Remove ${x.exercise.name}`}><Ionicons name="close" size={20} color={color.ironSoft} /></Pressable>
                 </View>
                 <Stepper label="Sets" value={x.sets} min={1} max={20} onChange={(v) => change(i, { sets: v })} />
                 {x.exercise.kind !== 'time' && x.exercise.kind !== 'cardio' && (
@@ -122,7 +123,7 @@ export default function RoutineEditor() {
               </View>
               {i < items.length - 1 && (
                 <Pressable onPress={() => (joinedToNext ? split(i) : link(i))} style={s.linkRow} accessibilityRole="button">
-                  <Text style={[s.small, joinedToNext && { color: color.ironSoft }]}>{joinedToNext ? 'Split the superset here' : '⤓ Superset with the next exercise'}</Text>
+                  <Text style={[s.small, joinedToNext && { color: color.ironSoft }]}>{joinedToNext ? 'Split the superset here' : 'Superset with the next exercise'}</Text>
                 </Pressable>
               )}
               </View>
@@ -131,8 +132,9 @@ export default function RoutineEditor() {
             {items.some((x) => x.superset) && (
               <Text style={type.small}>In a superset you go straight from one exercise to the next, then rest once after the round, for the longest rest in the group.</Text>
             )}
-            <Pressable onPress={() => setPicker(true)} style={s.add}>
-              <Text style={s.link}>+ Add exercise</Text>
+            <Pressable onPress={() => setPicker(true)} style={s.add} accessibilityRole="button">
+              <Ionicons name="add" size={20} color={color.iron} />
+              <Text style={s.addText}>Add exercise</Text>
             </Pressable>
             <Text style={type.small}>
               Forkbell keeps the weight the same until you reach the top of the rep range on every set, then adds one step (5 lb or 2.5 kg; 10 lb or 5 kg for big leg lifts and deadlifts).
@@ -159,9 +161,9 @@ function Stepper({ label, value, min, max, step = 1, format = String, onChange }
   return (
     <View style={s.row}>
       <Text style={[type.body, { flex: 1 }]}>{label}</Text>
-      <Pressable onPress={() => onChange(Math.max(min, value - step))} hitSlop={6} style={s.step} accessibilityLabel={`Less ${label}`}><Text style={s.stepText}>−</Text></Pressable>
+      <Pressable onPress={() => onChange(Math.max(min, value - step))} hitSlop={6} style={s.step} accessibilityLabel={`Less ${label}`}><Ionicons name="remove" size={20} color={color.iron} /></Pressable>
       <Text style={[type.body, type.number, { minWidth: 48, textAlign: 'center', fontWeight: '700' }]}>{format(value)}</Text>
-      <Pressable onPress={() => onChange(Math.min(max, value + step))} hitSlop={6} style={s.step} accessibilityLabel={`More ${label}`}><Text style={s.stepText}>+</Text></Pressable>
+      <Pressable onPress={() => onChange(Math.min(max, value + step))} hitSlop={6} style={s.step} accessibilityLabel={`More ${label}`}><Ionicons name="add" size={20} color={color.iron} /></Pressable>
     </View>
   );
 }
@@ -172,15 +174,15 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   error: { ...type.body, color: color.over },
-  input: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
-  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(3), gap: space(2) },
+  input: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), color: color.iron },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
-  icon: { fontSize: textSize.heading, color: color.ironSoft, paddingHorizontal: space(1) },
-  step: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontSize: textSize.title, color: color.iron, fontWeight: '700' },
-  grouped: { borderLeftWidth: 4, borderLeftColor: color.accent },
-  groupTag: { color: color.accent, fontWeight: '800', fontSize: textSize.label },
-  linkRow: { alignSelf: 'center', paddingVertical: space(1), minHeight: 32, justifyContent: 'center' },
+  iconTap: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  step: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  grouped: { borderLeftWidth: 4, borderLeftColor: color.iron },
+  groupTag: { color: color.ironSoft, fontWeight: '700', fontSize: textSize.small },
+  linkRow: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
   small: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
-  add: { borderWidth: 1, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.card, padding: space(4), alignItems: 'center', backgroundColor: color.card },
+  add: { flexDirection: 'row', gap: space(2), alignSelf: 'center', alignItems: 'center', backgroundColor: color.raised, borderRadius: radius.pill, paddingHorizontal: space(5), minHeight: 44 },
+  addText: { color: color.iron, fontWeight: '700', fontSize: textSize.body },
 });

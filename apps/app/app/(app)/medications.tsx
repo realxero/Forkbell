@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
+import { BackLink } from '../../components/BackLink';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatClock, parseClock, todayLocal } from '@forkbell/shared';
@@ -56,7 +57,7 @@ export default function Medications() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+        <BackLink />
         <Text style={type.pageTitle}>Medications</Text>
         <Text style={type.small}>A simple checklist for medications and supplements. Forkbell doesn’t check doses or interactions; follow your prescription and ask your pharmacist or doctor about anything you’re unsure of.</Text>
         <Text style={type.small}>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
+import { BackLink } from '../../components/BackLink';
 import { shareText } from '../../lib/share';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -46,7 +47,7 @@ export default function Shopping() {
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <View style={s.head}>
-          <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+          <BackLink />
           <Pressable onPress={() => void shareText(asText())} hitSlop={12}><Text style={s.link}>Share</Text></Pressable>
         </View>
         <Text style={type.pageTitle}>Shopping list</Text>

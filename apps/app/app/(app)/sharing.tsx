@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
+import { BackLink } from '../../components/BackLink';
 import { shareText } from '../../lib/share';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -57,7 +58,7 @@ export default function Sharing() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+        <BackLink />
         <Text style={type.pageTitle}>Sharing</Text>
         <Text style={type.small}>Share with family or a partner who has an account on this Forkbell server. You choose exactly what they can see, and either of you can end it at any time.</Text>
         {msg && <Text style={type.body}>{msg}</Text>}

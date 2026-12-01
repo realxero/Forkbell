@@ -3,6 +3,8 @@ import { SplitRecipe } from '../../components/SplitRecipe';
 import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
+import { BackLink } from '../../components/BackLink';
+import { buttons } from '../../lib/buttons';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -44,7 +46,7 @@ export default function Recipes() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.content}>
-        <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+        <BackLink />
         <Text style={type.pageTitle}>Recipes</Text>
         <Text style={type.small}>Add the ingredients once; Forkbell works out the numbers per serving. Recipes show up in food search like your other foods.</Text>
         {error && <Text style={s.error}>{error}</Text>}
@@ -236,6 +238,6 @@ const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(3), gap: space(2), borderWidth: 1, borderColor: color.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
-  primary: { backgroundColor: color.accent, borderRadius: radius.row, paddingVertical: space(3), alignItems: 'center' },
-  primaryText: { color: color.onAccent, fontSize: textSize.body, fontWeight: '700' },
+  primary: { ...buttons.filled },
+  primaryText: { ...buttons.filledText },
 });

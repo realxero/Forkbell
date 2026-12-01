@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
+import { BackLink } from '../../components/BackLink';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -77,7 +78,7 @@ export default function Scan() {
     return (
       <SafeAreaView style={s.screen}>
         <View style={s.content}>
-          <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+          <BackLink />
           <Text style={type.pageTitle}>Measure with LiDAR</Text>
           <Text style={type.body}>This needs the Forkbell app on an iPhone or iPad Pro with LiDAR, in a build that includes the LiDAR camera. Weighing on a scale works everywhere.</Text>
         </View>
@@ -87,7 +88,7 @@ export default function Scan() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+        <BackLink />
         <Text style={type.pageTitle}>Measure with LiDAR</Text>
         <Text style={type.small}>{MEAL_NAMES[meal]}{date === todayLocal() ? '' : ` · ${date}`}</Text>
 
