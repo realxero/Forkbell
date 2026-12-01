@@ -6,13 +6,13 @@ import { useReduceMotion } from '../../../lib/motion';
 import { Pressable } from '../../../components/Tap';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { addDays, checkFood, forAmount, mealForTime, mealGlucose, sumEntries, todayLocal, type DiaryDay, type DiaryEntry, type Meal, type MealPlanCell, type SavedMeal, type TargetSuggestion, type WaterDay, entryAmountText, entryName } from '@forkbell/shared';
+import { addDays, checkFood, forAmount, mealForTime, mealGlucose, sumEntries, todayLocal, type DiaryDay, type DiaryEntry, type Meal, type TargetSuggestion, type WaterDay, entryAmountText, entryName } from '@forkbell/shared';
 import { SuggestionsCard } from '../../../components/SuggestionsCard';
 import { useAuth } from '../../../lib/auth';
 import { canLogFood, useViewing } from '../../../lib/profile';
 import { cachedGet, readCache, writeCache } from '../../../lib/sync';
 import { api, del, put } from '../../../lib/api';
-import { copyDay, eatEntry, logItems, setDayFinished } from '../../../lib/actions';
+import { copyDay, eatEntry, setDayFinished } from '../../../lib/actions';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Ring, ringScale } from '../../../components/Ring';
@@ -108,24 +108,15 @@ export default function Diary() {
     }, [load]),
   );
 
-  // The weekly meal plan (yours, or from a food coach) and any targets a coach suggests.
-  const [plan, setPlan] = useState<MealPlanCell[]>([]);
-  const [savedMeals, setSavedMeals] = useState<SavedMeal[]>([]);
+  // Any targets a coach suggests.
   const [suggestion, setSuggestion] = useState<TargetSuggestion | null>(null);
   useFocusEffect(
     useCallback(() => {
       // A failed load keeps what's on screen (offline with nothing saved yet is normal); anything else is logged.
       const quiet = (what: string) => (e: unknown) => console.warn(`Couldn't load ${what}`, e);
-      cachedGet<{ cells: MealPlanCell[] }>('/api/plans/meal-plan').then((r) => setPlan(r.cells), quiet('the meal plan'));
-      cachedGet<{ meals: SavedMeal[] }>('/api/meals').then((r) => setSavedMeals(r.meals), quiet('saved meals'));
       if (!viewing) cachedGet<{ suggestion: TargetSuggestion | null }>('/api/plans/coach-targets').then((r) => setSuggestion(r.suggestion), quiet('suggested targets'));
     }, [viewing]),
   );
-  const weekday = new Date(`${date}T12:00:00`).getDay();
-  const planFor = (meal: Meal) => plan.find((c) => c.weekday === weekday && c.meal === meal);
-  const foodCoach = Boolean(viewing?.permissions?.includes('food_plan'));
-  /** meals being logged from the plan, so a second tap can't log them twice */
-  const [logging, setLogging] = useState<Meal | null>(null);
   const answerSuggestion = async (apply: boolean) => {
     const g = suggestion!;
     setSuggestion(null);
@@ -375,7 +366,7 @@ export default function Diary() {
                 const nowAt = isToday ? lastEaten + 1 : -1;
                 const nowLine = (
                   <View key="now" style={s.nowRow} accessible accessibilityLabel={`Now, ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}>
-                    <Text style={[s.gutterText, { color: color.iron, fontWeight: '800' }]}>Now</Text>
+                    <View style={s.nowLabel}><Text style={[s.gutterText, { color: color.iron, fontWeight: '800' }]}>Now</Text></View>
                     <View style={s.nowDot} />
                     <View style={s.nowLine} />
                   </View>
@@ -386,9 +377,8 @@ export default function Diary() {
               const kcal = sumEntries(entries).kcal;
               const open = canWrite && openMeal === meal;
               const first = entries.map((e) => eatenTime(e, date)).find(Boolean) ?? null;
-              const planNote = planFor(meal);
               const glucoseNote = glucoseFor(entries);
-              const hasBody = entries.length > 0 || plannedHere.length > 0 || open || Boolean(planNote) || Boolean(glucoseNote);
+              const hasBody = entries.length > 0 || plannedHere.length > 0 || open || Boolean(glucoseNote);
               const section = (
                 <View key={meal} style={s.section}>
                   {!stacked && (
@@ -397,8 +387,8 @@ export default function Diary() {
                       {first ? (
                         <View style={s.gutterTime}>
                           {/* "8:10" over "AM", so the time fits the gutter; 24-hour times are one line. */}
-                          <Text style={[s.gutterText, type.number]}>{first.split(' ')[0]}</Text>
-                          {first.includes(' ') && <Text style={[s.gutterText, { fontWeight: '600' }]}>{first.split(' ').slice(1).join(' ')}</Text>}
+                          <Text style={[s.gutterText, type.number]}>{first.split(/\s/)[0]}</Text>
+                          {/\s/.test(first) && <Text style={[s.gutterText, { fontWeight: '600' }]}>{first.split(/\s/).slice(1).join(' ')}</Text>}
                         </View>
                       ) : (
                         <View style={s.gutterIcon}><Ionicons name={MEAL_ICONS[meal]} size={16} color={color.ironSoft} /></View>
@@ -435,25 +425,6 @@ export default function Diary() {
                       Glucose {glucoseNote.before !== null ? `${glucoseNote.before} → ` : ''}peak {glucoseNote.peak} mg/dL in the 2 h after
                     </Text>
                   )}
-                  {(() => {
-                    // This weekday's plan for the meal, from your meal plan or your coach's.
-                    const planned = planNote;
-                    if (!planned) return null;
-                    const saved = planned.savedMealId ? savedMeals.find((m) => m.id === planned.savedMealId) : undefined;
-                    return (
-                      <View style={s.planned}>
-                        <Ionicons name="clipboard-outline" size={16} color={color.ironSoft} />
-                        <Text style={[type.small, { flex: 1 }]}>
-                          Planned{planned.fromCoach ? ' by your coach' : ''}: {[planned.note, saved?.name].filter(Boolean).join(' · ')}
-                        </Text>
-                        {saved && canWrite && (
-                          <Pressable disabled={logging === meal} onPress={() => { setLogging(meal); void logItems(date, meal, saved.items).catch((e) => showToast(`Couldn’t log ${saved.name}: ${message(e)}`)).finally(() => { setLogging(null); void load(); }); }} style={s.finishLink} accessibilityRole="button" accessibilityLabel={`Log ${saved.name}`}>
-                            <Text style={s.link}>Log it</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                    );
-                  })()}
                   {entries.map((e, j) => {
                     const n = forAmount(e.food.per100, e.grams);
                     const at = eatenTime(e, date);
@@ -557,11 +528,6 @@ export default function Diary() {
                   <Text style={s.link}>Plan {isToday ? 'the rest of today' : 'this day'} ›</Text>
                 </Pressable>
               )}
-              {(!viewing || foodCoach) && (
-                <Pressable onPress={() => router.push('/meal-plan')} style={s.planLink} accessibilityRole="link">
-                  <Text style={s.link}>Meal plan ›</Text>
-                </Pressable>
-              )}
             </View>
             {!viewing && <SuggestionsCard day={day} onChanged={load} />}
             {day.entries.length > 0 && <MicrosCard entries={day.entries} fiber={day.totals.fiber} />}
@@ -657,20 +623,21 @@ const s = StyleSheet.create({
   macros: { paddingTop: space(3), borderTopWidth: 1, borderTopColor: color.line },
   readOnly: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingHorizontal: space(1) },
   planLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  planned: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: color.raised, borderRadius: radius.input, margin: space(3), paddingHorizontal: space(3), paddingVertical: space(2), minHeight: 44 },
   suggestion: { backgroundColor: color.infoBg, borderRadius: radius.card, padding: space(4), gap: space(2) },
   quietButton: { ...buttons.quiet, minHeight: 44 },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   meal: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
   mealHead: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 44, paddingLeft: space(1) },
   section: { flexDirection: 'row', paddingBottom: space(5) },
-  gutter: { width: 48, alignItems: 'flex-start' },
-  rail: { position: 'absolute', left: 6, top: 0, bottom: -space(5), width: 1, backgroundColor: color.line },
-  gutterTime: { backgroundColor: color.chalk, paddingVertical: 3, marginTop: 10 },
-  gutterText: { fontSize: textSize.caption, fontWeight: '700', color: color.ironSoft, lineHeight: 14 },
+  // The rail runs down the middle of the gutter; times and icons sit centred on it.
+  gutter: { width: 48, alignItems: 'center' },
+  rail: { position: 'absolute', left: 23.5, top: 0, bottom: -space(5), width: 1, backgroundColor: color.line },
+  gutterTime: { backgroundColor: color.chalk, paddingVertical: 3, marginTop: 8, alignItems: 'center' },
+  gutterText: { fontSize: textSize.caption, fontWeight: '700', color: color.ironSoft, lineHeight: 14, textAlign: 'center' },
   gutterIcon: { backgroundColor: color.chalk, paddingVertical: 4, marginTop: 10 },
   nowRow: { flexDirection: 'row', alignItems: 'center', marginTop: -space(2), marginBottom: space(3) },
-  nowDot: { width: 7, height: 7, borderRadius: radius.pill, backgroundColor: color.iron, marginLeft: space(2) },
+  nowLabel: { width: 48, alignItems: 'center' },
+  nowDot: { width: 7, height: 7, borderRadius: radius.pill, backgroundColor: color.iron },
   nowLine: { flex: 1, height: 1.5, backgroundColor: color.iron },
   note: { paddingHorizontal: space(4), paddingVertical: space(3) },
   slimWrap: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, alignItems: 'center' },

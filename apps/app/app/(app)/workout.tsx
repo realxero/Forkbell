@@ -669,6 +669,16 @@ export default function WorkoutScreen() {
     router.back();
   };
 
+  // The set you're on: the first one not ticked yet. It gets the highlight.
+  const current = (() => {
+    if (!w || w.finishedAt) return null;
+    for (let i = 0; i < w.exercises.length; i++) {
+      const k = w.exercises[i]!.sets.findIndex((x) => !x.done);
+      if (k >= 0) return { i, k };
+    }
+    return null;
+  })();
+
   if (summary && w) return <FinishScreen w={latest.current ?? w} summary={summary} />;
   if (!w)
     return (
@@ -685,9 +695,12 @@ export default function WorkoutScreen() {
             <Ionicons name="chevron-back" size={26} color={color.iron} />
           </Pressable>
           <View style={{ alignItems: 'center' }}>
-            <Text style={type.title} numberOfLines={1}>{w.name}</Text>
+            <Text style={[type.small, { fontWeight: '700' }]} numberOfLines={1}>{w.name}</Text>
+            <Text style={s.clock}>
+              {waiting && !w.finishedAt ? 'Not started' : <Elapsed startedAt={w.startedAt} finishedAt={w.finishedAt} />}
+            </Text>
             <Text style={[type.small, type.number]}>
-              {waiting && !w.finishedAt ? <Text style={[type.small, { textAlign: 'center' }]}>Not started</Text> : <Elapsed startedAt={w.startedAt} finishedAt={w.finishedAt} />}
+              {setsDone} of {setsAll} sets
               {saveState === 'saving' ? ' · saving…' : saveState === 'error' ? ' · not saved' : ''}
             </Text>
           </View>
@@ -695,6 +708,9 @@ export default function WorkoutScreen() {
           {w.finishedAt ? <View style={s.back} /> : <WorkoutBell workoutId={w.id} beforeAsk={flush} />}
         </View>
 
+        <View style={s.progress} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={[s.progressFill, { width: `${setsAll ? (100 * setsDone) / setsAll : 0}%` }]} />
+        </View>
         <ScrollView
           ref={scroller}
           keyboardDismissMode="on-drag"
@@ -721,19 +737,18 @@ export default function WorkoutScreen() {
           )}
           {!w.finishedAt && !skipWarmup && w.exercises.length > 0 && !w.exercises.some((e) => e.sets.some((x) => x.done)) && (
             <View style={s.warmup}>
-              <Ionicons name="flame-outline" size={22} color={color.iron} />
-              <View style={{ flex: 1, gap: space(1) }}>
-                <Text style={[type.body, { fontWeight: '700' }]}>Warm up first?</Text>
-                <Text style={type.small}>A few minutes of moving stretches for {trained(w).join(', ') || 'your whole body'}, with pictures and a timer.</Text>
-                <View style={{ flexDirection: 'row', gap: space(4) }}>
-                  <Pressable onPress={() => router.push({ pathname: '/stretches', params: { kind: 'dynamic', muscles: trained(w).join(','), start: '1' } })} style={{ minHeight: 40, justifyContent: 'center' }}>
-                    <Text style={s.link}>Start warm-up</Text>
-                  </Pressable>
-                  <Pressable onPress={() => setSkipWarmup(true)} style={{ minHeight: 40, justifyContent: 'center' }}>
-                    <Text style={[s.link, { color: color.ironSoft }]}>Not now</Text>
-                  </Pressable>
-                </View>
+              <View style={s.warmupHead}>
+                <View style={s.badge}><Ionicons name="flame-outline" size={18} color={color.iron} /></View>
+                <Text style={[type.title, { flex: 1 }]}>Warm up first?</Text>
+                <Pressable onPress={() => setSkipWarmup(true)} style={s.footLink}>
+                  <Text style={[s.addText, { color: color.ironSoft }]}>Not now</Text>
+                </Pressable>
               </View>
+              <Text style={type.small}>A few minutes of moving stretches for {trained(w).join(', ') || 'your whole body'}, with pictures and a timer.</Text>
+              <Pressable onPress={() => router.push({ pathname: '/stretches', params: { kind: 'dynamic', muscles: trained(w).join(','), start: '1' } })} style={s.addSet}>
+                <Ionicons name="play" size={16} color={color.iron} />
+                <Text style={s.addSetText}>Start warm-up</Text>
+              </Pressable>
             </View>
           )}
           {w.exercises.length === 0 && <Text style={[type.body, { textAlign: 'center', marginTop: space(6) }]}>Add your first exercise to get going.</Text>}
@@ -743,6 +758,7 @@ export default function WorkoutScreen() {
               key={`${e.exercise.id}-${i}`}
               e={e}
               units={units}
+              current={current?.i === i ? current.k : null}
               menuOpen={menu === i}
               canMoveUp={i > 0}
               onMenu={() => setMenu(menu === i ? null : i)}
@@ -824,7 +840,11 @@ export default function WorkoutScreen() {
           <View style={[s.rest, { bottom: space(3) + insets.bottom }, restLeft === 0 && { backgroundColor: color.accent }]}>
             <View style={[s.restFill, { width: `${restTotal ? (100 * restLeft) / restTotal : 0}%` }]} />
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[s.restText, { flex: 1 }]}>{restLeft === 0 ? 'Rest over. Next set!' : `Rest ${formatDuration(restLeft)}`}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.restLabel}>{restLeft === 0 ? 'Rest over' : 'Rest'}</Text>
+                <Text style={s.restText}>{restLeft === 0 ? 'Next set!' : formatDuration(restLeft)}</Text>
+                {restNext.current && <Text style={s.restLabel} numberOfLines={1}>Next: {restNext.current}</Text>}
+              </View>
               {hrFresh && (
                 <Text style={[s.hr, hrFresh.bpm <= recoveredBpm && { backgroundColor: color.iron }]} accessibilityLabel={`Heart rate ${Math.round(hrFresh.bpm)}${hrFresh.bpm <= recoveredBpm ? ', recovered' : ''}`}>
                   ♥ {Math.round(hrFresh.bpm)}
@@ -833,8 +853,8 @@ export default function WorkoutScreen() {
             </View>
             {restLeft > 0 && (
               <View style={s.restButtons}>
-                <Pressable style={s.restTap} onPress={() => setRestEnd((t) => (t ? t - 15000 : t))} hitSlop={8} accessibilityLabel="15 seconds less rest"><Text style={s.restButton}>−15</Text></Pressable>
-                <Pressable style={s.restTap} onPress={() => { setRestEnd((t) => (t ? t + 15000 : t)); setRestTotal((t) => t + 15); }} hitSlop={8} accessibilityLabel="15 seconds more rest"><Text style={s.restButton}>+15</Text></Pressable>
+                <Pressable style={s.restTap} onPress={() => setRestEnd((t) => (t ? t - 15000 : t))} hitSlop={8} accessibilityLabel="15 seconds less rest"><Text style={s.restButton}>−15s</Text></Pressable>
+                <Pressable style={s.restTap} onPress={() => { setRestEnd((t) => (t ? t + 15000 : t)); setRestTotal((t) => t + 15); }} hitSlop={8} accessibilityLabel="15 seconds more rest"><Text style={s.restButton}>+15s</Text></Pressable>
                 <Pressable style={s.restTap} onPress={() => setRestEnd(null)} hitSlop={8} accessibilityLabel="Skip rest"><Text style={s.restButton}>Skip</Text></Pressable>
               </View>
             )}
@@ -919,6 +939,8 @@ type Units = ReturnType<typeof useUnit>;
 function ExerciseCard(props: {
   e: WorkoutExercise;
   units: Units;
+  /** the set you're on, when it's on this card */
+  current: number | null;
   menuOpen: boolean;
   canMoveUp: boolean;
   onMenu: () => void;
@@ -972,7 +994,10 @@ function ExerciseCard(props: {
           <Thumb e={e.exercise} size={48} />
         </Pressable>
         <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/exercise', params: { id: e.exercise.id } })}>
-          <Text style={type.heading}>{e.exercise.name}</Text>
+          <Text style={type.heading}>
+            {e.exercise.name}
+            {e.sets.length > 0 && e.sets.every((x) => x.done) ? <Text style={{ color: color.ironSoft }}>  ✓</Text> : null}
+          </Text>
           <Text style={type.small}>
             {e.targetSets && target && kind !== 'time' && kind !== 'cardio' ? `${e.targetSets} × ${target} reps · ` : ''}
             {kind === 'cardio' ? 'time and distance' : `rest ${formatDuration(e.restSeconds)}`}
@@ -1069,9 +1094,9 @@ function ExerciseCard(props: {
             left={{ label: 'Copy', icon: 'copy-outline', tint: color.accent, run: () => props.onCopySet(k) }}
             right={{ label: 'Delete', icon: 'trash-outline', tint: color.over, run: () => props.onDeleteSet(k) }}
           >
-            <View style={[s.setRow, set.done && s.setDone]}>
+            <View style={[s.setRow, props.current === k && s.setCurrent]}>
               <Pressable style={s.colSet} onPress={() => { haptic.tap(); props.onSet(k, then); }} accessibilityLabel={`${what}. Tap to make it ${thenWhat}`}>
-                <Text style={[s.setNo, set.warmup && { color: color.ironSoft }, set.drop && { color: color.over }]}>{label}</Text>
+                <Text style={[s.setNo, set.done && { color: color.ironSoft }, set.warmup && { color: color.ironSoft }, set.drop && { color: color.over }]}>{label}</Text>
               </Pressable>
               <Text style={[s.colPrev, type.small, type.number]} numberOfLines={1}>{prevText}</Text>
               {fieldsFor(kind).map((f) => {
@@ -1081,18 +1106,18 @@ function ExerciseCard(props: {
                   <Pressable
                     key={f}
                     onPress={(ev) => props.onCell(k, f, ev.nativeEvent.pageY)}
-                    style={[s.cell, f === 'rpe' ? s.colRpe : f === 'seconds' ? s.colWide : s.colNum, on && s.cellOn]}
+                    style={[s.cell, f === 'rpe' ? s.colRpe : f === 'seconds' ? s.colWide : s.colNum, props.current === k && { backgroundColor: color.card }, on && s.cellOn]}
                     accessibilityRole="button"
                     accessibilityLabel={`${what} ${fieldName(f, units.unit)}${text ? `, ${text}` : ''}`}
                     accessibilityHint="Opens the number pad"
                   >
-                    <Text style={[s.cellText, !text && { color: color.placeholder }]} numberOfLines={1} adjustsFontSizeToFit>
+                    <Text style={[s.cellText, set.done && { color: color.ironSoft }, !text && { color: color.placeholder }]} numberOfLines={1} adjustsFontSizeToFit>
                       {text || fieldHint(e, k, f, units)}
                     </Text>
                   </Pressable>
                 );
               })}
-              <Pressable onPress={() => props.onToggle(k)} style={[s.colDone, s.check, set.done && s.checkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: set.done }} accessibilityLabel={`Set ${k + 1} done`}>
+              <Pressable onPress={() => props.onToggle(k)} style={[s.colDone, s.check, props.current === k && s.checkNext, set.done && s.checkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: set.done }} accessibilityLabel={`Set ${k + 1} done`}>
                 <Check on={Boolean(set.done)} tint={color.card} offTint={color.ironSoft} size={22} />
               </Pressable>
             </View>
@@ -1108,15 +1133,19 @@ function ExerciseCard(props: {
 
       {kind === 'cardio' && <CardioSummary e={e} unit={units.unit} />}
       <View style={s.cardFoot}>
-        <Pressable onPress={props.onAddSet} style={buttons.link}><Text style={s.addText}>{kind === 'cardio' ? '+ Add a bout' : '+ Add set'}</Text></Pressable>
+        <Pressable onPress={props.onAddSet} style={s.addSet}>
+          <Ionicons name="add" size={18} color={color.iron} />
+          <Text style={s.addSetText}>{kind === 'cardio' ? 'Add a bout' : 'Add set'}</Text>
+        </Pressable>
+        <View style={{ flex: 1 }} />
         {e.exercise.kind !== 'cardio' && (
-          <Pressable onPress={props.onWarmupSets} hitSlop={6} accessibilityLabel={`Add warm-up sets for ${e.exercise.name}`}><Text style={s.addText}>Warm-up sets</Text></Pressable>
+          <Pressable onPress={props.onWarmupSets} style={s.footLink} accessibilityLabel={`Add warm-up sets for ${e.exercise.name}`}><Text style={s.addText}>Warm-ups</Text></Pressable>
         )}
         {e.exercise.kind === 'weight' && usesPlates(e.exercise) && (
-          <Pressable onPress={props.onPlates} hitSlop={6} accessibilityLabel={`What to load on the bar for ${e.exercise.name}`}><Text style={s.addText}>Plates</Text></Pressable>
+          <Pressable onPress={props.onPlates} style={s.footLink} accessibilityLabel={`What to load on the bar for ${e.exercise.name}`}><Text style={s.addText}>Plates</Text></Pressable>
         )}
         {e.sets.length > 0 && (
-          <Pressable onPress={props.onRemoveSet} style={buttons.link}><Text style={[s.addText, { color: color.ironSoft }]}>− Remove</Text></Pressable>
+          <Pressable onPress={props.onRemoveSet} style={s.footIcon} accessibilityLabel={`Remove the last set of ${e.exercise.name}`}><Ionicons name="remove-circle-outline" size={24} color={color.ironSoft} /></Pressable>
         )}
       </View>
     </View>
@@ -1165,7 +1194,12 @@ const trained = (w: Workout) => [...new Set(w.exercises.map((e) => e.exercise.mu
 
 
 const s = StyleSheet.create({
-  warmup: { flexDirection: 'row', gap: space(3), alignItems: 'flex-start', backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },
+  warmup: { gap: space(3), backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },
+  warmupHead: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  badge: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  clock: { fontSize: textSize.title, fontWeight: '800', color: color.iron, fontVariant: ['tabular-nums'], textAlign: 'center' },
+  progress: { height: 3, backgroundColor: color.track, marginHorizontal: space(4), borderRadius: radius.pill, overflow: 'hidden' },
+  progressFill: { height: 3, backgroundColor: color.iron, borderRadius: radius.pill },
   coolDown: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },
   howToButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: space(1) },
   tipActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
@@ -1182,7 +1216,7 @@ const s = StyleSheet.create({
   finishText: buttons.filledText,
   error: { ...type.body, color: color.over },
   hint: { ...type.small, color: color.over, textAlign: 'center' },
-  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(3), gap: space(1) },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(1) },
   grouped: { borderLeftWidth: 4, borderLeftColor: color.accent },
   groupedNext: { marginTop: -space(2), borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   groupTag: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: color.accent, borderRadius: radius.pill, paddingHorizontal: space(2), paddingVertical: 2, marginBottom: space(1) },
@@ -1191,8 +1225,9 @@ const s = StyleSheet.create({
   dots: { fontSize: textSize.stat, color: color.ironSoft, paddingHorizontal: space(1), lineHeight: 26 },
   setHead: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingVertical: space(1) },
   th: { ...type.small, fontSize: textSize.caption, fontWeight: '700', textAlign: 'center' },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingVertical: 3, borderRadius: radius.input },
-  setDone: { backgroundColor: color.raised }, // done is iron and chalk, never green (green is fat)
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingVertical: 4, paddingHorizontal: 4, marginHorizontal: -4, borderRadius: radius.row },
+  // The set you're on sits on a raised band; done sets go quiet (done is iron, never green).
+  setCurrent: { backgroundColor: color.raised },
   colSet: { width: 30, alignItems: 'center' },
   colPrev: { flex: 1.3, textAlign: 'center' },
   colNum: { flex: 1 },
@@ -1205,20 +1240,26 @@ const s = StyleSheet.create({
   cellText: { ...type.body, ...type.number, textAlign: 'center' },
   padRest: { ...type.number, fontWeight: '800', color: color.iron },
   check: { height: 44, borderRadius: radius.input, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.card },
+  checkNext: { borderWidth: 2, borderColor: color.iron },
   checkOn: { backgroundColor: color.iron, borderColor: color.iron },
   tip: { ...type.small, color: color.warnText, backgroundColor: color.warnBg, borderRadius: radius.input, padding: space(2), marginBottom: space(1) },
   pain: { backgroundColor: color.dangerBg, borderRadius: radius.input, padding: space(2), gap: space(1), marginBottom: space(1) },
   painInput: { ...type.small, backgroundColor: color.card, borderRadius: 6, padding: space(2) },
-  cardFoot: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: space(2) },
+  cardFoot: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingTop: space(2) },
+  addSet: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: space(4), borderRadius: radius.pill, backgroundColor: color.raised },
+  addSetText: { color: color.iron, fontWeight: '700', fontSize: textSize.control },
+  footLink: { minHeight: 44, justifyContent: 'center' },
+  footIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   addText: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
   addExercise: { borderWidth: 1, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.card, padding: space(4), alignItems: 'center', backgroundColor: color.card },
-  rest: { position: 'absolute', left: space(3), right: space(3), bottom: space(3), backgroundColor: color.iron, borderRadius: radius.row, padding: space(3), overflow: 'hidden', maxWidth: 616, alignSelf: 'center' },
+  rest: { position: 'absolute', left: space(3), right: space(3), bottom: space(3), backgroundColor: color.iron, borderRadius: radius.card, padding: space(4), overflow: 'hidden', maxWidth: 616, alignSelf: 'center' },
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color.restFill },
   hr: { color: color.onAccent, fontWeight: '800', backgroundColor: color.over, borderRadius: radius.input, overflow: 'hidden', paddingHorizontal: space(2), paddingVertical: 2 },
-  restText: { color: color.chalk, fontWeight: '800', fontSize: textSize.heading, fontVariant: ['tabular-nums'] },
-  restButtons: { flexDirection: 'row', gap: space(5), marginTop: space(2) },
+  restLabel: { color: color.chalk, opacity: 0.75, fontWeight: '600', fontSize: textSize.small },
+  restText: { color: color.chalk, fontWeight: '800', fontSize: textSize.large, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  restButtons: { flexDirection: 'row', gap: space(2), marginTop: space(3) },
   restButton: { color: color.chalk, fontWeight: '700', fontSize: textSize.control },
-  restTap: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
+  restTap: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: color.restFill },
   stats: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) },
   button: { ...buttons.filled },
   buttonText: { ...buttons.filledText },

@@ -10,7 +10,7 @@ import { addDays, todayLocal, type Program, type Workout, type WorkoutSummary, i
 import { ApiError } from '../../../lib/api';
 import { cachedGet, readCache } from '../../../lib/sync';
 import { problem } from '../../../lib/problem';
-import { isWaiting, startWorkout } from '../../../lib/actions';
+import { discardWorkout, isWaiting, startWorkout } from '../../../lib/actions';
 import { LogPastWorkout } from '../../../components/LogPastWorkout';
 import { formatDuration, useUnit } from '../../../lib/units';
 import { Elapsed } from '../../../components/Elapsed';
@@ -71,7 +71,10 @@ export default function Train() {
         cachedGet<{ programs: Program[] }>('/api/programs'),
         cachedGet<{ workouts: WorkoutSummary[] }>(`/api/workouts?limit=${limit}`),
       ]);
-      setOpen(o.workout);
+      // Opened but never started (you looked and came back): that's not a workout, so it goes.
+      const unstarted = o.workout && isWaiting(o.workout.id) ? o.workout : null;
+      if (unstarted) void discardWorkout(unstarted).catch(() => {});
+      setOpen(unstarted ? null : o.workout);
       setProgram(p.programs.find((x) => x.active) ?? null);
       setHasPrograms(p.programs.length > 0);
       setHistory(h.workouts.filter((w) => w.finishedAt));
