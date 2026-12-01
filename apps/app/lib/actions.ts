@@ -80,7 +80,7 @@ export async function addEntry(input: { date: string; meal: Meal; grams: number;
 /** A meal just got logged (or removed): replan this phone's reminders. */
 const nudgeReminders = () => void import('./reminders').then((m) => m.refreshReminders()).catch(() => {});
 
-export async function updateEntry(entry: DiaryEntry, patch: { grams?: number; meal?: Meal; amount?: number | null; unit?: string | null; name?: string | null }) {
+export async function updateEntry(entry: DiaryEntry, patch: { grams?: number; meal?: Meal; amount?: number | null; unit?: string | null; name?: string | null; loggedAt?: string }) {
   const shown = { ...patch, ...(patch.name === '' ? { name: null } : {}) };
   updateCache<DiaryDay>(`/api/diary/${entry.date}`, (day) => day && { ...withEntries(day, day.entries.map((e) => (e.id === entry.id ? { ...e, ...shown } : e))), planned: day.planned?.map((e) => (e.id === entry.id ? { ...e, ...shown } : e)) });
   return send('PATCH', `/api/diary/${entry.id}`, patch, { label: `Change ${entry.name || entry.food.name}`, coalesceKey: `entry:${entry.id}` });
@@ -94,13 +94,15 @@ export async function deleteEntry(entry: DiaryEntry) {
 
 /** You ate something you planned: it moves into the day and starts counting. */
 export async function eatEntry(entry: DiaryEntry) {
+  // The time of the tap, so a queued change made offline keeps it.
+  const at = new Date().toISOString();
   updateCache<DiaryDay>(`/api/diary/${entry.date}`, (day) =>
-    day && { ...withEntries(day, [...day.entries, { ...entry, planned: false }]), planned: day.planned?.filter((e) => e.id !== entry.id) },
+    day && { ...withEntries(day, [...day.entries, { ...entry, planned: false, loggedAt: at }]), planned: day.planned?.filter((e) => e.id !== entry.id) },
   );
   nudgeReminders();
   haptic.success();
   // Its own key, so a pending edit to the same entry isn't replaced by this.
-  return send('PATCH', `/api/diary/${entry.id}`, { planned: false }, { label: `Ate ${entry.name || entry.food.name}`, coalesceKey: `eat:${entry.id}` });
+  return send('PATCH', `/api/diary/${entry.id}`, { planned: false, loggedAt: at }, { label: `Ate ${entry.name || entry.food.name}`, coalesceKey: `eat:${entry.id}` });
 }
 
 /** Remove an entry by its id (Bell's corrections), even if this phone hasn't loaded that day. */

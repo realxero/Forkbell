@@ -1,7 +1,8 @@
 import { mealNow, shownMeals } from '../../../lib/meals';
 import { OriginTag } from '../../../components/OriginTag';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useReduceMotion } from '../../../lib/motion';
 import { Pressable } from '../../../components/Tap';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -42,6 +43,13 @@ const MEAL_ICONS: Record<Meal, ComponentProps<typeof Ionicons>['name']> = { brea
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+
+/** "8:10 AM" if it was logged on that day; logged on another day says nothing about when it was eaten. */
+function eatenTime(e: DiaryEntry, date: string) {
+  const t = e.loggedAt ? Date.parse(e.loggedAt) : NaN;
+  return Number.isFinite(t) && todayLocal(new Date(t)) === date ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null;
+}
+const byTime = (a: DiaryEntry, b: DiaryEntry) => (a.loggedAt ?? '').localeCompare(b.loggedAt ?? '');
 
 function dayLabel(date: string) {
   const today = todayLocal();
@@ -212,6 +220,16 @@ export default function Diary() {
   // Bars stand beside the ring; the other styles sit in a row beneath it.
   const style = macroStyle();
   const barsBeside = style === 'bars';
+  // The summary follows you: once it scrolls away, a slim bar keeps kcal left in view.
+  const still = useReduceMotion();
+  const [summaryEnd, setSummaryEnd] = useState(0);
+  const [compact, setCompact] = useState(false);
+  const compactShown = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (still) compactShown.setValue(compact ? 1 : 0);
+    else Animated.timing(compactShown, { toValue: compact ? 1 : 0, duration: 180, useNativeDriver: true }).start();
+  }, [compact, still, compactShown]);
+  const now = new Date();
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
@@ -222,8 +240,15 @@ export default function Diary() {
           accessibilityLabel={`${dayLabel(date)}. Open the calendar`}
           style={s.dateButton}
         >
-          <Text style={[type.pageTitle, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{dayLabel(date)}</Text>
-          <Ionicons name="chevron-down" size={20} color={color.ironSoft} />
+          <View style={{ flexShrink: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1) }}>
+              <Text style={[type.pageTitle, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{dayLabel(date)}</Text>
+              <Ionicons name="chevron-down" size={20} color={color.ironSoft} />
+            </View>
+            {['Today', 'Yesterday', 'Tomorrow'].includes(dayLabel(date)) && (
+              <Text style={type.small}>{new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
+            )}
+          </View>
         </Pressable>
         <View style={s.arrows}>
           <Pressable onPress={() => setDate(addDays(date, -1))} style={s.arrow} accessibilityRole="button" accessibilityLabel="Previous day">
@@ -235,7 +260,38 @@ export default function Diary() {
         </View>
       </View>
 
+      <View style={{ flex: 1 }}>
+      {day && (
+        <Animated.View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={[s.slimWrap, { opacity: compactShown, transform: [{ translateY: compactShown.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }]}
+        >
+          <View style={s.slim}>
+            <Ring value={eaten} goal={goal} size={28} stroke={4} tint={color.iron} />
+            <Text style={[type.body, type.number, { fontWeight: '800', flex: 1 }, left !== null && left < 0 && { color: color.over }]} numberOfLines={1}>
+              {left !== null ? `${Math.abs(left).toLocaleString()} kcal ${left >= 0 ? 'left' : 'over'}` : `${eaten.toLocaleString()} kcal`}
+            </Text>
+            {([['protein', color.protein], ['carbs', color.carbs], ['fat', color.fat]] as const).map(([m, tint]) => {
+              const g = day.goals[m];
+              const v = m === 'carbs' && net ? Math.max(0, day.totals.carbs - day.totals.fiber) : day.totals[m];
+              const over = g ? v > g * 1.02 : false;
+              return (
+                <View key={m} style={s.slimBar}>
+                  <View style={{ width: `${g ? Math.min(100, (v / g) * 100) : 0}%`, height: '100%', borderRadius: radius.pill, backgroundColor: over ? color.over : tint }} />
+                </View>
+              );
+            })}
+          </View>
+        </Animated.View>
+      )}
       <ScrollView
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const past = summaryEnd > 0 && e.nativeEvent.contentOffset.y > summaryEnd;
+          if (past !== compact) setCompact(past);
+        }}
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
@@ -258,7 +314,7 @@ export default function Diary() {
         {day && (
           <>
             {/* The day at a glance: calories in the ring, macros the way you chose to see them. */}
-            <View style={s.summary}>
+            <View style={s.summary} onLayout={(e) => setSummaryEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height - 24)}>
               <View style={[s.summaryTop, (stacked || !barsBeside) && s.summaryStacked]}>
                 <Ring value={eaten} goal={goal} size={132 * ringScale(fontScale)} stroke={13} tint={color.iron} label={ringLabel}>
                   <Text style={[s.ringNumber, type.number, left !== null && left < 0 && { color: color.over }]}>
@@ -311,14 +367,46 @@ export default function Diary() {
               </View>
             )}
 
-            {shownMeals().map((meal) => {
-              const entries = day.entries.filter((e) => e.meal === meal);
+            {/* The day as a timeline: each meal at the time you ate it, a Now line, planned food greyed after it. */}
+            <View>
+              {(() => {
+                const meals = shownMeals();
+                const lastEaten = meals.reduce((at, m, i) => (day.entries.some((e) => e.meal === m) ? i : at), -1);
+                const nowAt = isToday ? lastEaten + 1 : -1;
+                const nowLine = (
+                  <View key="now" style={s.nowRow} accessible accessibilityLabel={`Now, ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}>
+                    <Text style={[s.gutterText, { color: color.iron, fontWeight: '800' }]}>Now</Text>
+                    <View style={s.nowDot} />
+                    <View style={s.nowLine} />
+                  </View>
+                );
+                return meals.flatMap((meal, i) => {
+              const entries = day.entries.filter((e) => e.meal === meal).sort(byTime);
+              const plannedHere = (day.planned ?? []).filter((e) => e.meal === meal);
               const kcal = sumEntries(entries).kcal;
               const open = canWrite && openMeal === meal;
-              return (
-                <View key={meal} style={s.meal}>
+              const first = entries.map((e) => eatenTime(e, date)).find(Boolean) ?? null;
+              const planNote = planFor(meal);
+              const glucoseNote = glucoseFor(entries);
+              const hasBody = entries.length > 0 || plannedHere.length > 0 || open || Boolean(planNote) || Boolean(glucoseNote);
+              const section = (
+                <View key={meal} style={s.section}>
+                  {!stacked && (
+                    <View style={s.gutter}>
+                      <View style={s.rail} />
+                      {first ? (
+                        <View style={s.gutterTime}>
+                          {/* "8:10" over "AM", so the time fits the gutter; 24-hour times are one line. */}
+                          <Text style={[s.gutterText, type.number]}>{first.split(' ')[0]}</Text>
+                          {first.includes(' ') && <Text style={[s.gutterText, { fontWeight: '600' }]}>{first.split(' ').slice(1).join(' ')}</Text>}
+                        </View>
+                      ) : (
+                        <View style={s.gutterIcon}><Ionicons name={MEAL_ICONS[meal]} size={16} color={color.ironSoft} /></View>
+                      )}
+                    </View>
+                  )}
+                  <View style={{ flex: 1, gap: space(2) }}>
                   <View style={s.mealHead}>
-                    <Ionicons name={MEAL_ICONS[meal]} size={20} color={color.ironSoft} />
                     <Text style={[type.heading, { flex: 1 }]} numberOfLines={1}>{MEAL_NAMES[meal]}</Text>
                     {kcal > 0 && <Text style={[type.small, type.number, { fontWeight: '700' }]}>{kcal} kcal</Text>}
                     {canWrite && (
@@ -334,23 +422,22 @@ export default function Diary() {
                         </Pressable>
                         <Pressable onPress={() => router.push({ pathname: '/add', params: { meal, date } })} style={s.addTap} accessibilityRole="button" accessibilityLabel={`Add food to ${MEAL_NAMES[meal]}`}>
                           <View style={s.addRound}>
-                            <Ionicons name="add" size={22} color={color.chalk} />
+                            <Ionicons name="add" size={20} color={color.chalk} />
                           </View>
                         </Pressable>
                       </>
                     )}
                   </View>
-                  {(() => {
-                    const g = glucoseFor(entries);
-                    return g ? (
-                      <Text style={type.small} accessibilityLabel={`Glucose ${g.before !== null ? `${g.before} before, ` : ''}peak ${g.peak} milligrams per decilitre in the 2 hours after`}>
-                        Glucose {g.before !== null ? `${g.before} → ` : ''}peak {g.peak} mg/dL in the 2 h after
-                      </Text>
-                    ) : null;
-                  })()}
+                  {hasBody && (
+                  <View style={s.meal}>
+                  {glucoseNote && (
+                    <Text style={[type.small, s.note]} accessibilityLabel={`Glucose ${glucoseNote.before !== null ? `${glucoseNote.before} before, ` : ''}peak ${glucoseNote.peak} milligrams per decilitre in the 2 hours after`}>
+                      Glucose {glucoseNote.before !== null ? `${glucoseNote.before} → ` : ''}peak {glucoseNote.peak} mg/dL in the 2 h after
+                    </Text>
+                  )}
                   {(() => {
                     // This weekday's plan for the meal, from your meal plan or your coach's.
-                    const planned = planFor(meal);
+                    const planned = planNote;
                     if (!planned) return null;
                     const saved = planned.savedMealId ? savedMeals.find((m) => m.id === planned.savedMealId) : undefined;
                     return (
@@ -367,8 +454,9 @@ export default function Diary() {
                       </View>
                     );
                   })()}
-                  {entries.map((e) => {
+                  {entries.map((e, j) => {
                     const n = forAmount(e.food.per100, e.grams);
+                    const at = eatenTime(e, date);
                     // Name-based allergy and diet flags, so a mistake is easy to spot.
                     const flags = me ? checkFood(`${e.food.name} ${e.food.brand ?? ''}`, me.preferences).reasons.filter((r) => r.startsWith('may contain') || r.startsWith('not ') || r.startsWith('on your avoid')) : [];
                     return (
@@ -383,22 +471,22 @@ export default function Diary() {
                           onLongPress={() => (selected ? toggle(e.id) : setMenu(e))}
                           accessibilityState={selected ? { checked: selected.includes(e.id) } : undefined}
                           delayLongPress={350}
-                          style={({ pressed }) => [s.entry, pressed && { opacity: 0.7 }]}
-                          accessibilityHint={canWrite ? 'Tap to change it. Swipe or hold to copy or remove it.' : undefined}
+                          style={({ pressed }) => [s.entry, j > 0 && s.entrySep, pressed && { opacity: 0.7 }]}
+                          accessibilityHint={canWrite ? 'Tap to change it or when you ate it. Swipe or hold to copy or remove it.' : undefined}
                         >
                           {selected ? (
                             <View style={[s.check, selected.includes(e.id) && s.checkOn]}>
                               <Check on={selected.includes(e.id)} tint={color.onAccent} />
                             </View>
                           ) : (
-                            <FoodIcon name={e.food.name} brand={e.food.brand} size={38} />
+                            <FoodIcon name={e.food.name} brand={e.food.brand} size={36} />
                           )}
                           <View style={{ flex: 1 }}>
                             <Text style={type.body} numberOfLines={1}>{entryName(e)}</Text>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                               {e.food.origin && <OriginTag origin={e.food.origin} short />}
-                              <Text style={[type.small, { flexShrink: 1 }]} numberOfLines={1}>
-                                {e.food.brand ? `${e.food.brand} · ` : ''}{entryAmountText(e, me?.weightUnit ?? 'lb')} · {n.protein} g protein
+                              <Text style={[type.small, type.number, { flexShrink: 1 }]} numberOfLines={1}>
+                                {at ? `${at} · ` : ''}{e.food.brand ? `${e.food.brand} · ` : ''}{entryAmountText(e, me?.weightUnit ?? 'lb')} · {n.protein} g protein
                               </Text>
                             </View>
                             {flags.length > 0 && (
@@ -413,19 +501,24 @@ export default function Diary() {
                       </SwipeRow>
                     );
                   })}
-                  {(day.planned ?? []).filter((e) => e.meal === meal).map((e) => {
+                  {plannedHere.map((e, j) => {
                     // Planned, not eaten: greyed out and left out of every total until tapped.
                     const n = forAmount(e.food.per100, e.grams);
                     return (
                       <SwipeRow key={e.id} right={canWrite ? { label: 'Remove', icon: 'trash-outline', tint: color.over, run: () => void removeWithUndo(e, load) } : undefined}>
-                        <View style={s.entry}>
+                        <View style={[s.entry, (entries.length > 0 || j > 0) && s.entrySep]}>
                           <Pressable
                             disabled={!canWrite}
-                            onPress={() => void eatEntry(e).then(load)}
+                            onPress={() =>
+                              void eatEntry(e).then(() => {
+                                showToast(`${entryName(e)} eaten at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`, { action: { label: 'Change time', run: () => router.push({ pathname: '/edit', params: { id: e.id } }) } });
+                                void load();
+                              })
+                            }
                             style={s.eatTap}
                             accessibilityRole="button"
                             accessibilityLabel={`I ate ${entryName(e)}`}
-                            accessibilityHint="Counts it toward today"
+                            accessibilityHint="Counts it toward today, eaten now"
                           >
                             <View style={s.eatCircle} />
                           </Pressable>
@@ -446,10 +539,16 @@ export default function Diary() {
                       </SwipeRow>
                     );
                   })}
-                  {open && <MealQuickActions date={date} meal={meal} bell={bell} onChanged={load} />}
+                  {open && <View style={s.note}><MealQuickActions date={date} meal={meal} bell={bell} onChanged={load} /></View>}
+                  </View>
+                  )}
+                  </View>
                 </View>
               );
-            })}
+                  return i === nowAt && !stacked ? [nowLine, section] : [section];
+                }).concat(nowAt === meals.length && !stacked ? [nowLine] : []);
+              })()}
+            </View>
 
             {/* Planning and ideas come after the meals, so logging is the first thing on the screen. */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space(4) }}>
@@ -486,6 +585,7 @@ export default function Diary() {
           </>
         )}
       </ScrollView>
+      </View>
       <EntryMenu entry={menu} onClose={() => setMenu(null)} onChanged={load} onSelect={viewing ? undefined : (e) => setSelected([e.id])} />
       {selected && day && (
         <SelectionBar entries={day.entries.filter((e) => selected.includes(e.id))} onDone={() => setSelected(null)} onChanged={load} />
@@ -557,16 +657,30 @@ const s = StyleSheet.create({
   macros: { paddingTop: space(3), borderTopWidth: 1, borderTopColor: color.line },
   readOnly: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingHorizontal: space(1) },
   planLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  planned: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: color.raised, borderRadius: radius.input, paddingHorizontal: space(3), paddingVertical: space(2), minHeight: 44 },
+  planned: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: color.raised, borderRadius: radius.input, margin: space(3), paddingHorizontal: space(3), paddingVertical: space(2), minHeight: 44 },
   suggestion: { backgroundColor: color.infoBg, borderRadius: radius.card, padding: space(4), gap: space(2) },
   quietButton: { ...buttons.quiet, minHeight: 44 },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
-  meal: { gap: space(2), backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },
-  mealHead: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 44 },
+  meal: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
+  mealHead: { flexDirection: 'row', alignItems: 'center', gap: space(1), minHeight: 44, paddingLeft: space(1) },
+  section: { flexDirection: 'row', paddingBottom: space(5) },
+  gutter: { width: 48, alignItems: 'flex-start' },
+  rail: { position: 'absolute', left: 6, top: 0, bottom: -space(5), width: 1, backgroundColor: color.line },
+  gutterTime: { backgroundColor: color.chalk, paddingVertical: 3, marginTop: 10 },
+  gutterText: { fontSize: textSize.caption, fontWeight: '700', color: color.ironSoft, lineHeight: 14 },
+  gutterIcon: { backgroundColor: color.chalk, paddingVertical: 4, marginTop: 10 },
+  nowRow: { flexDirection: 'row', alignItems: 'center', marginTop: -space(2), marginBottom: space(3) },
+  nowDot: { width: 7, height: 7, borderRadius: radius.pill, backgroundColor: color.iron, marginLeft: space(2) },
+  nowLine: { flex: 1, height: 1.5, backgroundColor: color.iron },
+  note: { paddingHorizontal: space(4), paddingVertical: space(3) },
+  slimWrap: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2, alignItems: 'center' },
+  slim: { flexDirection: 'row', alignItems: 'center', gap: space(2), width: '100%', maxWidth: 640, paddingHorizontal: space(4), paddingVertical: space(2), backgroundColor: color.card, borderBottomWidth: 1, borderBottomColor: color.line },
+  slimBar: { width: 28, height: 5, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden' },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   addTap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  addRound: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: color.iron, alignItems: 'center', justifyContent: 'center' },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(2), borderTopWidth: 1, borderTopColor: color.line },
+  addRound: { width: 30, height: 30, borderRadius: radius.pill, backgroundColor: color.iron, alignItems: 'center', justifyContent: 'center' },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(2), paddingHorizontal: space(4), minHeight: 56, backgroundColor: color.card },
+  entrySep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   check: { width: 38, height: 38, borderRadius: radius.pill, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   eatTap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -3 },
   eatCircle: { width: 26, height: 26, borderRadius: radius.pill, borderWidth: 2, borderStyle: 'dashed', borderColor: color.ironSoft },

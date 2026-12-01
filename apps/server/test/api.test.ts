@@ -591,6 +591,12 @@ test('planned food counts toward nothing until it is marked eaten', async () => 
   day = (await u.call('GET', '/api/diary/2026-02-10')).body;
   assert.equal(day.planned.length, 0);
   assert.equal(day.totals.kcal, 380, 'eaten now, so it counts');
+  // Eaten at a time you fix by hand.
+  const at = '2026-02-10T12:35:00.000Z';
+  assert.equal((await u.call('PATCH', `/api/diary/${added.body.entry.id}`, { loggedAt: at })).status, 200);
+  day = (await u.call('GET', '/api/diary/2026-02-10')).body;
+  assert.equal(day.entries[0].loggedAt, at);
+  assert.equal((await u.call('PATCH', `/api/diary/${added.body.entry.id}`, { loggedAt: 'lunchtime' })).status, 400);
 });
 
 test('recipes carry vitamins and minerals; the diary export uses entry names and amounts', async () => {

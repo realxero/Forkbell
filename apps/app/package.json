@@ -18,6 +18,7 @@
     "@forkbell/shared": "workspace:*",
     "@kingstinct/react-native-healthkit": "16.2.0",
     "@mediapipe/tasks-vision": "1.2.3",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",
     "expo": "~58.0.17",

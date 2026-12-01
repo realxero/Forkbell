@@ -12,6 +12,7 @@ import { removeWithUndo } from '../../components/EntryMenu';
 import { AmountPicker } from '../../components/AmountPicker';
 import { color, space, type, textSize, radius } from '../../lib/theme';
 import { SkeletonCards } from '../../components/Skeleton';
+import { TimeField } from '../../components/TimeField';
 
 /** Change an entry's amount or meal, or remove it. */
 export default function EditEntry() {
@@ -23,6 +24,8 @@ export default function EditEntry() {
     if (entry) setName(entryName(entry));
   }, [entry?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<string | null>(null);
+  // When it was eaten; only sent if you change it.
+  const [eatenAt, setEatenAt] = useState<Date | null>(null);
 
   useEffect(() => {
     const cached = findCachedEntry(id);
@@ -65,13 +68,27 @@ export default function EditEntry() {
               setError(null);
               try {
                 const renamed = name.trim() === entryName(entry) ? {} : { name: name.trim() === entry.food.name ? '' : name.trim() };
-                await updateEntry(entry, { grams, meal, amount: said.amount, unit: said.unit, ...renamed });
+                await updateEntry(entry, { grams, meal, amount: said.amount, unit: said.unit, ...renamed, ...(eatenAt ? { loggedAt: eatenAt.toISOString() } : {}) });
                 router.back();
               } catch (e) {
                 setError(e instanceof Error ? e.message : String(e));
               }
             }}
           >
+            {!entry.planned && (
+              <View style={s.timeRow}>
+                <Text style={[type.body, { flex: 1 }]}>Eaten at</Text>
+                <TimeField
+                  label="Eaten at"
+                  value={eatenAt ?? (entry.loggedAt ? new Date(entry.loggedAt) : new Date(`${entry.date}T12:00:00`))}
+                  onChange={(d) => {
+                    // The time you pick, on the day the entry is for.
+                    const [y, m, day] = entry.date.split('-').map(Number) as [number, number, number];
+                    setEatenAt(new Date(y, m - 1, day, d.getHours(), d.getMinutes()));
+                  }}
+                />
+              </View>
+            )}
             <View style={{ gap: space(1), marginTop: space(4) }}>
               <Text style={type.small}>Name in your diary</Text>
               <TextInput value={name} onChangeText={setName} placeholder={entry.food.name} placeholderTextColor={color.placeholder} style={s.nameInput} accessibilityLabel="Name in your diary" returnKeyType="done" />
@@ -152,6 +169,7 @@ const s = StyleSheet.create({
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   error: { ...type.body, color: color.over },
   nameInput: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3), color: color.iron },
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginTop: space(4), minHeight: 44 },
   remove: { alignSelf: 'center', padding: space(3), marginTop: space(2) },
   removeText: { color: color.over, fontWeight: '700', fontSize: textSize.body },
 });

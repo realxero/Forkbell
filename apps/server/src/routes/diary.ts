@@ -197,7 +197,10 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
         if (!f) return []; // not theirs and not built in
       }
       // A new amount in grams without a new "how it was said" drops the old wording.
-      const change = { ...parsed.data, ...(parsed.data.grams !== undefined && parsed.data.amount === undefined ? { amount: null, unit: null } : {}), ...(parsed.data.name === '' ? { name: null } : {}), ...(parsed.data.planned === false ? { createdAt: new Date() } : {}) };
+      // Eaten at: the time sent (the tap, even if it syncs later), else now when a plan is ticked.
+      const { loggedAt, ...data } = parsed.data;
+      const at = loggedAt ? new Date(loggedAt) : data.planned === false ? new Date() : undefined;
+      const change = { ...data, ...(data.grams !== undefined && data.amount === undefined ? { amount: null, unit: null } : {}), ...(data.name === '' ? { name: null } : {}), ...(at ? { createdAt: at } : {}) };
       return tx.update(diaryEntries).set(change).where(and(eq(diaryEntries.id, c.req.param('id')), eq(diaryEntries.userId, c.get('profileId')))).returning({ id: diaryEntries.id });
     });
     return updated.length ? c.json({ ok: true }) : c.json({ error: 'That entry was not found.' }, 404);

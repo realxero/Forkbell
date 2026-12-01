@@ -72,6 +72,8 @@ export const updateEntrySchema = z
     name: z.string().trim().max(120).nullish(),
     /** false: you ate it */
     planned: z.boolean().optional(),
+    /** when it was eaten: set when a planned food is ticked, or fixed by hand */
+    loggedAt: z.string().datetime({ offset: true }).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to change.');
 
