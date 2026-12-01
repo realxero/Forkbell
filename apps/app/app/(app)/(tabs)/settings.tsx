@@ -131,7 +131,7 @@ export default function Settings() {
             <Text style={s.avatarText}>{(me?.name ?? me?.email ?? '?').slice(0, 1).toUpperCase()}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[type.body, { fontWeight: '800' }]} numberOfLines={1}>{me?.name ?? 'You'}</Text>
+            <Text style={type.title} numberOfLines={1}>{me?.name ?? 'You'}</Text>
             {me?.email && <Text style={type.small} numberOfLines={1}>{me.email}</Text>}
           </View>
           <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
@@ -157,7 +157,9 @@ export default function Settings() {
             <Text style={s.groupTitle} accessibilityRole="header">{grp.title}</Text>
             <View style={s.group}>
               {grp.rows.map((r, i) => (
-                <Pressable key={r.title} onPress={() => router.push(r.href)} style={({ pressed }) => [s.row, i > 0 && s.rowLine, pressed && { backgroundColor: color.raised }]} accessibilityRole="button">
+                <View key={r.title}>
+                {i > 0 && <View style={s.rowLine} />}
+                <Pressable onPress={() => router.push(r.href)} style={({ pressed }) => [s.row, pressed && { backgroundColor: color.raised }]} accessibilityRole="button">
                   <View style={[s.icon, { backgroundColor: r.tint }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                     <Ionicons name={r.icon} size={18} color={color.onAccent} />
                   </View>
@@ -167,16 +169,14 @@ export default function Settings() {
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
                 </Pressable>
+                </View>
               ))}
             </View>
           </View>
         ))}
 
         <View style={s.group}>
-          <Pressable onPress={onSignOut} style={({ pressed }) => [s.row, pressed && { backgroundColor: color.raised }]} accessibilityRole="button">
-            <View style={[s.icon, { backgroundColor: color.over }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <Ionicons name="log-out-outline" size={18} color={color.onAccent} />
-            </View>
+          <Pressable onPress={onSignOut} style={({ pressed }) => [s.row, { justifyContent: 'center' }, pressed && { backgroundColor: color.raised }]} accessibilityRole="button">
             <Text style={[type.body, { color: color.over, fontWeight: '700' }]}>Sign out</Text>
           </Pressable>
         </View>
@@ -212,15 +212,16 @@ const s = StyleSheet.create({
   versions: { alignItems: 'center', gap: 2, marginTop: space(2), paddingHorizontal: space(4) },
   screen: { flex: 1, backgroundColor: color.chalk },
   content: { padding: space(4), paddingBottom: space(16), gap: space(5), maxWidth: 640, width: '100%', alignSelf: 'center' },
-  account: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },
-  avatar: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: color.onAccent, fontWeight: '800', fontSize: textSize.heading },
+  account: { flexDirection: 'row', alignItems: 'center', gap: space(4), backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },
+  avatar: { width: 60, height: 60, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: color.onAccent, fontWeight: '800', fontSize: textSize.title + 4 },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, borderRadius: radius.card, padding: space(4) },
   retry: { ...buttons.small, minHeight: 44 },
   groupTitle: { ...type.label, marginLeft: space(1) },
   group: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingVertical: space(3), minHeight: 56 },
-  rowLine: { borderTopWidth: 1, borderTopColor: color.line },
+  // Inset like iOS: the line starts at the text, not under the icon.
+  rowLine: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginLeft: space(4) + 30 + space(3) },
   // Tiles sit inside a row, so they take the inner-item corner.
   icon: { width: 30, height: 30, borderRadius: radius.input, alignItems: 'center', justifyContent: 'center' },
 });

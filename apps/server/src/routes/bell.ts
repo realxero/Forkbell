@@ -249,6 +249,9 @@ export function bellRoutes(db: ReturnType<typeof connect>, internal: (path: stri
         question: null as BellQuestion | null,
         water: null as { ml: number; date: string } | null,
         unit: (me?.unit ?? 'lb') as 'lb' | 'kg',
+        photo: messages.some((m) => m.role === 'user' && m.image),
+        searched: false,
+        databaseFoods: [],
       };
       let results: { call: ToolCall; output: string }[] | undefined;
       let text = '';

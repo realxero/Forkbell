@@ -59,7 +59,7 @@ export default function Plan() {
   const addPlan = async (p: DayPlan) => {
     setBusy(true);
     try {
-      for (const [i, it] of p.items.entries()) if (!removed.has(keyOf(p, i))) await addEntry({ date: p.date, meal: it.meal, grams: it.grams, food: it.food });
+      for (const [i, it] of p.items.entries()) if (!removed.has(keyOf(p, i))) await addEntry({ date: p.date, meal: it.meal, grams: it.grams, food: it.food, planned: true });
       setAdded((a) => [...a, p.date]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -120,7 +120,7 @@ export default function Plan() {
             {added.includes(p.date) ? (
               <Text style={[type.small, { color: color.iron, fontWeight: '700' }]}>Added to the diary.</Text>
             ) : p.items.length > 0 ? (
-              <Pressable disabled={busy} onPress={() => addPlan(p)} style={[s.button, busy && { opacity: 0.5 }]}><Text style={s.buttonText}>Add to {label(p.date, today)}</Text></Pressable>
+              <Pressable disabled={busy} onPress={() => addPlan(p)} style={[s.button, busy && { opacity: 0.5 }]}><Text style={s.buttonText}>Plan for {label(p.date, today)}</Text></Pressable>
             ) : null}
           </View>
         ))}

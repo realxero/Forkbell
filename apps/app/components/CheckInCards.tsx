@@ -9,7 +9,7 @@ import { readCache, writeCache } from '../lib/sync';
 import { useViewing } from '../lib/profile';
 import { showToast } from '../lib/toast';
 import { buttons } from '../lib/buttons';
-import { color, radius, space, type } from '../lib/theme';
+import { color, radius, space, textSize, type } from '../lib/theme';
 
 const gotIt = (key: string) => readCache<boolean>(key) === true;
 
@@ -41,13 +41,12 @@ export function FoodCheckInCard({ checkIn, unit, onChanged }: { checkIn: FoodChe
   };
   return (
     <View style={s.card}>
-      <View style={s.head}>
-        <Ionicons name="clipboard-outline" size={20} color={color.accent} />
-        <Text style={[type.title, { flex: 1 }]}>Weekly check-in</Text>
-      </View>
+      <Head icon="clipboard-outline" tint={color.accent} title="Weekly check-in" onDone={() => { writeCache(key, true); setHidden(true); }} />
       <View style={s.stats}>
-        <Stat label="Avg intake" value={checkIn.avgKcal ? checkIn.avgKcal.toLocaleString() : '–'} />
+        <Stat label="Avg kcal" value={checkIn.avgKcal ? checkIn.avgKcal.toLocaleString() : '–'} />
+        <View style={s.split} />
         <Stat label="Days logged" value={`${checkIn.loggedDays} of 7`} />
+        <View style={s.split} />
         <Stat label="Trend" value={kg(checkIn.actualKg)} />
       </View>
       <Text style={type.body}>{checkIn.verdict}</Text>
@@ -62,6 +61,7 @@ export function FoodCheckInCard({ checkIn, unit, onChanged }: { checkIn: FoodChe
           {checkIn.fiber ? `Fiber averaged ${checkIn.fiber.avg} g${checkIn.fiber.daysUnder ? ` (under 28 on ${checkIn.fiber.daysUnder} days)` : ''}.` : ''}
         </Text>
       )}
+      {(checkIn.applied || (checkIn.suggestion && !me?.preferences.dietBreak && !me?.preferences.reverseDiet)) && (
       <View style={s.actions}>
         {checkIn.applied && (
           <Pressable onPress={undo} style={s.primary}>
@@ -73,10 +73,8 @@ export function FoodCheckInCard({ checkIn, unit, onChanged }: { checkIn: FoodChe
             <Text style={s.primaryText}>Use {checkIn.suggestion.kcal.toLocaleString()} kcal</Text>
           </Pressable>
         )}
-        <Pressable onPress={() => { writeCache(key, true); setHidden(true); }} style={s.secondary}>
-          <Text style={s.secondaryText}>Got it</Text>
-        </Pressable>
       </View>
+      )}
     </View>
   );
 }
@@ -100,14 +98,23 @@ export function TrainingCheckInCard() {
   const tint = c.tone === 'good' ? color.iron : c.tone === 'hold' ? color.ironSoft : color.accent;
   return (
     <View style={s.card}>
-      <View style={s.head}>
-        <Ionicons name={c.tone === 'good' ? 'trophy-outline' : c.tone === 'hold' ? 'pause-circle-outline' : 'trending-up-outline'} size={20} color={tint} />
-        <Text style={[type.title, { flex: 1 }]}>Last week</Text>
-      </View>
-      <Text style={[type.body, { fontWeight: '700' }]}>{c.headline}</Text>
+      <Head icon={c.tone === 'good' ? 'trophy-outline' : c.tone === 'hold' ? 'pause-circle-outline' : 'trending-up-outline'} tint={tint} title="Last week" onDone={() => { writeCache(key, true); setHidden(true); }} />
+      <Text style={[type.title, type.number]}>{c.headline}</Text>
       <Text style={type.body}>{c.advice}</Text>
-      <Pressable onPress={() => { writeCache(key, true); setHidden(true); }} style={[s.secondary, { alignSelf: 'flex-start' }]}>
-        <Text style={s.secondaryText}>Got it</Text>
+    </View>
+  );
+}
+
+/** Icon, title, and Got it, which hides the card until next week. */
+function Head({ icon, tint, title, onDone }: { icon: keyof typeof Ionicons.glyphMap; tint: string; title: string; onDone: () => void }) {
+  return (
+    <View style={s.head}>
+      <View style={s.badge}>
+        <Ionicons name={icon} size={18} color={tint} />
+      </View>
+      <Text style={[type.title, { flex: 1 }]} accessibilityRole="header">{title}</Text>
+      <Pressable onPress={onDone} hitSlop={8} style={s.done} accessibilityLabel={`Got it, hide ${title.toLowerCase()} until next week`}>
+        <Text style={s.doneText}>Got it</Text>
       </Pressable>
     </View>
   );
@@ -116,20 +123,23 @@ export function TrainingCheckInCard() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={s.stat}>
-      <Text style={type.label}>{label}</Text>
-      <Text style={[type.body, type.number, { fontWeight: '800' }]}>{value}</Text>
+      <Text style={[s.value, type.number]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={type.small} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  stats: { flexDirection: 'row', gap: space(2) },
-  stat: { flex: 1, backgroundColor: color.raised, borderRadius: radius.input, padding: space(2) + 2, gap: 2 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  badge: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  done: { minHeight: 44, justifyContent: 'center' },
+  doneText: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
+  stats: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.line, paddingVertical: space(3) },
+  stat: { flex: 1, gap: 2 },
+  value: { fontSize: textSize.title, fontWeight: '800', color: color.iron },
+  split: { width: StyleSheet.hairlineWidth, backgroundColor: color.line, marginHorizontal: space(3) },
   actions: { flexDirection: 'row', gap: space(3), alignItems: 'center' },
   primary: { ...buttons.small, minHeight: 44 },
   primaryText: buttons.smallText,
-  secondary: { ...buttons.quiet, paddingVertical: space(3), minHeight: 44 },
-  secondaryText: { ...buttons.quietText, fontSize: buttons.smallText.fontSize },
 });

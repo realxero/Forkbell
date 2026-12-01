@@ -32,7 +32,7 @@ export async function removeWithUndo(e: DiaryEntry, after?: () => void) {
     action: {
       label: 'Undo',
       run: async () => {
-        await addEntry({ date: e.date, meal: e.meal, grams: e.grams, food: e.food });
+        await addEntry({ date: e.date, meal: e.meal, grams: e.grams, food: e.food, amount: e.amount, unit: e.unit, name: e.name, planned: e.planned });
         after?.();
       },
     },

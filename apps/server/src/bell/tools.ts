@@ -3,7 +3,7 @@ import { customAllowed } from './config.ts';
 // signed-in person, so row-level security applies); Bell never writes. Food
 // it wants to log comes back as proposals the person reviews and confirms,
 // and so does water.
-import { askArgsSchema, checkFood, parseWater, JUST_ESTIMATE, looksLikeDefaultAmount, per100Problems, proposeArgsSchema, type BellQuestion, type DiaryDay, type Food, type FoodProposal, type Meal, type Preferences, unitsFor, entryName, entryAmountText, sumMicros, MICROS, microText, shownMealSlots, DEFAULT_MEAL_NAMES } from '@forkbell/shared';
+import { askArgsSchema, checkFood, parseWater, JUST_ESTIMATE, looksLikeDefaultAmount, per100Problems, proposeArgsSchema, type BellQuestion, type DiaryDay, type Food, type FoodProposal, type Meal, type Preferences, type FoodOrigin, type Per100, unitsFor, entryName, entryAmountText, sumMicros, MICROS, microText, shownMealSlots, DEFAULT_MEAL_NAMES } from '@forkbell/shared';
 import { env } from '../env.ts';
 import type { ToolSpec } from './providers.ts';
 
@@ -49,7 +49,7 @@ export const TOOLS: ToolSpec[] = [
   {
     name: 'propose_food_entries',
     description:
-      'Suggest foods to log. The person sees a review card and confirms; nothing is logged until then. Use food_id when a food from search_foods or get_recent_foods matches (from "mine" results, which have an id). Otherwise give per100 values: from a label or database if known (estimate=false), or your best estimate (estimate=true). grams is the amount eaten, never 100 by default: work it out from what they said or saw.',
+      'Suggest foods to log. The person sees a review card and confirms; nothing is logged until then. Use food_id when a food from search_foods or get_recent_foods matches (from "mine" results, which have an id). For a restaurant, café or packaged item, give totals: its published numbers for the whole amount eaten (one container, one drink), and the per-100 g maths is done for you. Otherwise give per100. estimate=false only when the numbers came from a label photo, search_foods or search_web this turn; the card shows the person where the numbers came from, worked out from the tools you actually used. grams is the amount eaten, never 100 by default: work it out from what they said or saw.',
     parameters: {
       type: 'object',
       properties: {
@@ -66,6 +66,12 @@ export const TOOLS: ToolSpec[] = [
               food_id: { type: 'string' },
               per100: {
                 type: 'object',
+                properties: { kcal: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } },
+                required: ['kcal', 'protein', 'carbs', 'fat'],
+              },
+              totals: {
+                type: 'object',
+                description: 'numbers for the whole amount eaten (grams), e.g. one 156 g container at 200 kcal; use instead of per100 when you have per-serving numbers',
                 properties: { kcal: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } },
                 required: ['kcal', 'protein', 'carbs', 'fat'],
               },
@@ -159,6 +165,34 @@ const trimFood = (f: Food & { id?: string }) => ({
 const sameProposal = (a: FoodProposal, b: FoodProposal) =>
   a.date === b.date && a.meal === b.meal && (a.food && b.food ? a.food.id === b.food.id : a.name.trim().toLowerCase() === b.name.trim().toLowerCase());
 
+const DRINK = /\b(latte|coffee|cappuccino|americano|macchiato|mocha|frappuccino|frappe|cold brew|espresso|tea|chai|soda|cola|juice|lemonade|smoothie|refresher|beer|seltzer|kombucha)\b/i;
+
+/**
+ * Numbers that are internally consistent but can't be right for what they're
+ * called: a coffee drink at 170 kcal per 100 ml (whole milk is 61), or a
+ * placeholder like 999. Stated numbers (a label, the person) are trusted.
+ */
+export function implausible(name: string, per100: Per100, grams: number, stated: boolean): string | null {
+  const total = Math.round((per100.kcal * grams) / 100);
+  if (/^9{3,}$/.test(String(total))) return `${total} kcal looks like a placeholder, not a real number. Look it up or make a real estimate.`;
+  if (!stated && DRINK.test(name) && !/\b(shake|milkshake)\b/i.test(name) && per100.kcal > 110)
+    return `${Math.round(per100.kcal)} kcal per 100 ml is too dense for a drink like this (most are 20 to 100). Check per100 is per 100 ml, not per serving; or give totals for the whole drink.`;
+  return null;
+}
+
+/** Where the numbers came from, judged by what ran this turn rather than what the model claims. */
+function originOf(item: { per100?: Per100; totals?: { kcal: number }; grams: number; expected_kcal?: number; estimate?: boolean }, ctx: ToolContext): FoodOrigin {
+  // "From the web" only when the calories Bell used are actually in what the search found.
+  const kcal = Math.round(item.totals?.kcal ?? item.expected_kcal ?? ((item.per100?.kcal ?? 0) * item.grams) / 100);
+  const onWeb = Boolean(ctx.searched && kcal > 0 && new RegExp(`(^|[^\\d])${kcal}([^\\d]|$)`).test(ctx.searchText ?? ''));
+  if (item.expected_kcal) return ctx.photo ? 'label' : onWeb ? 'web' : 'stated';
+  const p = item.per100;
+  if (p && ctx.databaseFoods?.some((d) => Math.abs(d.kcal - p.kcal) <= Math.max(2, d.kcal * 0.02) && Math.abs(d.protein - p.protein) <= 1)) return 'database';
+  if (item.estimate === false && ctx.photo) return 'label';
+  if (onWeb) return 'web';
+  return 'estimate';
+}
+
 /** Run one tool. Returns text for the model; proposals are collected separately. */
 export interface ToolContext {
   call: Internal;
@@ -172,13 +206,28 @@ export interface ToolContext {
   /** water proposed this turn */
   water?: { ml: number; date: string } | null;
   unit?: 'lb' | 'kg';
+  /** a photo came with this chat: a label or a plate */
+  photo?: boolean;
+  /** search_web ran this turn */
+  searched?: boolean;
+  /** what the searches found, to check a "from the web" number really is in it */
+  searchText?: string;
+  /** database foods search_foods showed this turn, to recognise numbers copied from them */
+  databaseFoods?: Per100[];
 }
 
 export async function runTool(name: string, args: unknown, ctx: ToolContext): Promise<string> {
   const a = (args ?? {}) as Record<string, string>;
   switch (name) {
-    case 'search_web':
-      return searchWeb(String(a.query ?? ''), searchUrlFor(ctx.prefs)?.url ?? null);
+    case 'search_web': {
+      const found = await searchWeb(String(a.query ?? ''), searchUrlFor(ctx.prefs)?.url ?? null);
+      // A failed search found nothing, so nothing can come "from the web".
+      if (found.startsWith('[')) {
+        ctx.searched = true;
+        ctx.searchText = `${ctx.searchText ?? ''} ${found}`;
+      }
+      return found;
+    }
     case 'propose_water': {
       const ml = parseWater(String(a.amount ?? ''), ctx.unit ?? 'lb');
       if (!ml) return 'That amount could not be read. Give a number and a unit, like "16.9 oz" or "500 ml", up to 5 L.';
@@ -191,7 +240,7 @@ export async function runTool(name: string, args: unknown, ctx: ToolContext): Pr
         date: day.date,
         goals: day.goals,
         totals: day.totals,
-        entries: day.entries.map((e) => ({ id: e.id, meal: e.meal, name: entryName(e), brand: e.food.brand, amount: entryAmountText(e, ctx.unit ?? 'lb'), grams: e.grams, kcal: Math.round((e.food.per100.kcal * e.grams) / 100) })),
+        entries: day.entries.map((e) => ({ id: e.id, meal: e.meal, name: entryName(e), brand: e.food.brand, amount: entryAmountText(e, ctx.unit ?? 'lb'), grams: e.grams, kcal: Math.round((e.food.per100.kcal * e.grams) / 100), numbers_from: e.food.origin ?? (e.food.source === 'custom' ? 'typed in' : e.food.source) })),
         // Only from foods that list them; say so when you use these.
         vitamins_minerals: (() => {
           const m = sumMicros(day.entries);
@@ -216,6 +265,7 @@ export async function runTool(name: string, args: unknown, ctx: ToolContext): Pr
     }
     case 'search_foods': {
       const r = (await ctx.call(`/api/foods/search?q=${encodeURIComponent(a.query ?? '')}`)) as { mine: Food[]; results: Food[] };
+      ctx.databaseFoods = [...(ctx.databaseFoods ?? []), ...r.results.slice(0, 6).map((f) => f.per100)];
       return JSON.stringify({ mine: r.mine.slice(0, 8).map(trimFood), databases: r.results.slice(0, 6).map(trimFood) });
     }
     case 'get_workouts':
@@ -266,19 +316,30 @@ export async function runTool(name: string, args: unknown, ctx: ToolContext): Pr
           );
           continue;
         }
+        // Published numbers are per serving; the per-100 g maths happens here, so it can't drift.
+        if (!food && item.totals && !item.per100) {
+          const f = 100 / item.grams;
+          const r = (v: number) => Math.round(v * f * 100) / 100;
+          item.per100 = { kcal: r(item.totals.kcal), protein: r(item.totals.protein), carbs: r(item.totals.carbs), fat: r(item.totals.fat) };
+        }
         if (item.food_id && !food) {
           problems.push(`${item.name}: food_id not found; give per100 instead.`);
           continue;
         }
         if (!food) {
           if (!item.per100) {
-            problems.push(`${item.name}: needs food_id or per100.`);
+            problems.push(`${item.name}: needs food_id, totals or per100.`);
             continue;
           }
           // The same impossible-number checks as foods people type in.
           const bad = per100Problems(item.per100);
           if (bad.length) {
             problems.push(`${item.name}: ${bad[0]} Check you used per-100 g values, not per serving.`);
+            continue;
+          }
+          const odd = implausible(item.name, item.per100, item.grams, Boolean(item.expected_kcal));
+          if (odd) {
+            problems.push(`${item.name}: ${odd}`);
             continue;
           }
         }
@@ -319,11 +380,14 @@ export async function runTool(name: string, args: unknown, ctx: ToolContext): Pr
           unit: said?.unit ?? null,
           servingGrams: food ? null : (item.serving_g ?? null),
           servingLabel: food ? null : (item.serving_label ?? null),
-          estimate: food ? false : item.estimate !== false,
+          // Decided here from what actually ran this turn, never from what the model says.
+          origin: food ? null : originOf(item, ctx),
+          estimate: false,
           note: item.note ?? null,
           warnings: checkFood(`${food?.name ?? item.name} ${food?.brand ?? item.brand ?? ''}`, ctx.prefs).reasons.filter((r) => !r.startsWith('you dislike') && !r.includes('never-suggest')),
           replaces,
         };
+        proposal.estimate = proposal.origin === 'estimate';
         // A second call often resends the whole meal (to fix one item, or after a
         // "Not shown" note). The same food for the same meal and day replaces the
         // card already shown instead of adding a second one.
@@ -394,6 +458,7 @@ ${opts.prefs.bell.askWhenUnsure
 - To fix something already logged (they give the real calories, amount or food): call get_day, then propose the corrected item with replaces_entry_id set to the old entry's id, in this reply. The card shows it replaces the old one, which is removed when they tap Add.
 - When they give a calorie count from a label, menu or the restaurant, set expected_kcal to it and estimate=false: their number wins over any database.
 ${searchUrlFor(p) ? "- For a restaurant, café or chain item, search_web for its published nutrition before estimating, and say where the numbers came from. If nothing exact turns up, estimate and say so." : "- You can't search the web here. For a restaurant or chain item, estimate and say it's an estimate; their posted numbers beat yours, so invite them to share them. (Web search can be turned on in Settings → Bell.)"}
+- Be honest about where numbers came from. Say "from the web", "from a database" or "my estimate" only for what you actually did this turn; never claim official or brand numbers you didn't look up. get_day shows numbers_from for each entry; go by that when asked about something logged earlier.
 - Keep replies short and plain. Use their units.
 
 Safety:

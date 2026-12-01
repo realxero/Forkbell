@@ -1,4 +1,5 @@
 import { askBell, BellStopped } from '../../../lib/bell-ask';
+import { OriginTag } from '../../../components/OriginTag';
 import { WaterProposal } from '../../../components/WaterProposal';
 import { speak } from '../../../lib/speak';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -44,7 +45,12 @@ type Message = {
 };
 type Status = { enabled: boolean; model: string | null; error?: string };
 const KEY = 'device:bell-chat';
-const SUGGESTIONS = ['What have I eaten today?', 'How much protein do I have left?', 'Log 2 eggs and toast for breakfast', 'How is my bench press going?'];
+const SUGGESTIONS = [
+  { q: 'What have I eaten today?', icon: 'restaurant-outline' },
+  { q: 'How much protein do I have left?', icon: 'pie-chart-outline' },
+  { q: 'Log 2 eggs and toast for breakfast', icon: 'add-circle-outline' },
+  { q: 'How is my bench press going?', icon: 'trending-up-outline' },
+] as const;
 
 /** Plain words for a failed question to Bell. Bell's own server messages are already written for people. */
 const bellProblem = (e: unknown) => (unreachable(e) ? 'Bell needs a connection. Your message is saved.' : e instanceof Error ? e.message : String(e));
@@ -249,7 +255,7 @@ export default function Bell() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={80}>
         <View style={s.head}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
-            <BellAvatar size={36} mood={headMood} alive />
+            {messages.length > 0 && <BellAvatar size={36} mood={headMood} alive />}
             <Text style={type.pageTitle} accessibilityRole="header">Bell</Text>
           </View>
           {messages.length > 0 && (
@@ -260,21 +266,23 @@ export default function Bell() {
         </View>
         <ScrollView ref={scroll} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           {messages.length === 0 && (
-            <View style={{ gap: space(2) }}>
-              <View style={s.hello}>
-                <BellAvatar size={56} alive />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[type.body, { fontWeight: '800' }]}>Hey{me?.name ? ` ${me.name.split(' ')[0]}` : ''}! I’m Bell, your gym buddy.</Text>
-                  <Text style={type.small}>
-                    Ask me about your food, training and progress, or tell me what you ate{canTalk ? ' (hold the mic to say it)' : ''}. You check everything before it’s logged.
-                  </Text>
-                </View>
+            <View style={{ gap: space(5) }}>
+              <View style={s.welcome}>
+                <BellAvatar size={80} alive />
+                <Text style={[type.title, { textAlign: 'center' }]}>Hey{me?.name ? ` ${me.name.split(' ')[0]}` : ''}! I’m Bell.</Text>
+                <Text style={[type.small, { textAlign: 'center', maxWidth: 320 }]}>
+                  Ask about your food, training and progress, or tell me what you ate{canTalk ? ' (hold the mic to say it)' : ''}. You check everything before it’s logged.
+                </Text>
               </View>
-              {SUGGESTIONS.map((q) => (
-                <Pressable key={q} onPress={() => send(q)} disabled={offline} style={[s.suggestion, offline && { opacity: 0.5 }]}>
-                  <Text style={type.body}>{q}</Text>
-                </Pressable>
-              ))}
+              <View style={[s.suggestions, offline && { opacity: 0.5 }]}>
+                {SUGGESTIONS.map(({ q, icon }, i) => (
+                  <Pressable key={q} onPress={() => send(q)} disabled={offline} style={({ pressed }) => [s.suggestion, i > 0 && s.suggestionSep, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+                    <Ionicons name={icon} size={20} color={color.accent} />
+                    <Text style={[type.body, { flex: 1 }]}>{q}</Text>
+                    <Ionicons name="arrow-up" size={16} color={color.ironSoft} style={{ transform: [{ rotate: '45deg' }] }} />
+                  </Pressable>
+                ))}
+              </View>
             </View>
           )}
           {messages.map((m, i) => (
@@ -410,6 +418,7 @@ export default function Bell() {
             </Pressable>
           ) : empty && canTalk ? (
             <VoiceButton
+              style={{ backgroundColor: color.card }}
               disabled={offline}
               onHearing={(t, on) => setHearing(on ? { text: t } : null)}
               onDone={heardAll}
@@ -499,7 +508,7 @@ export function Proposals({ items, added, done = [], onProgress, onAdded }: { it
           amount: p.amount ?? null,
           unit: p.unit ?? null,
           // Bell's estimate keeps its serving, so next time "1 shake" is a tap.
-          food: p.food ?? { name: p.name, brand: p.brand, source: 'custom', sourceId: null, per100: p.per100!, servingGrams: p.servingGrams ?? null, servingLabel: p.servingLabel ?? null, barcode: null, portions: [] },
+          food: p.food ?? { name: p.name, brand: p.brand, source: 'custom', sourceId: null, origin: p.origin ?? (p.estimate ? 'estimate' : null), per100: p.per100!, servingGrams: p.servingGrams ?? null, servingLabel: p.servingLabel ?? null, barcode: null, portions: [] },
         });
         inNow.push(i);
         setInDiary([...inNow]);
@@ -566,9 +575,9 @@ export function Proposals({ items, added, done = [], onProgress, onAdded }: { it
                 <Text style={[type.small, type.number]}>
                   {p.brand ? `${p.brand} · ` : ''}
                   {n.kcal} kcal · {n.protein} g protein
-                  {p.estimate ? ' · estimate' : p.food ? ' · from your foods' : ''}
                   {isIn ? ' · added' : ''}
                 </Text>
+                <OriginTag origin={p.food ? 'yours' : (p.origin ?? (p.estimate ? 'estimate' : 'database'))} />
                 {p.note && <Text style={type.small}>{p.note}</Text>}
                 {p.replaces && (
                   <Text style={[type.small, { fontWeight: '700' }]}>
@@ -651,10 +660,13 @@ const s = StyleSheet.create({
   pasteChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space(3), borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
   pasteText: { color: color.iron, fontWeight: '700', fontSize: textSize.control },
   list: { padding: space(4), gap: space(3), paddingBottom: space(6), maxWidth: 640, width: '100%', alignSelf: 'center' },
-  suggestion: { backgroundColor: color.card, borderRadius: radius.row, padding: space(3), borderWidth: 1, borderColor: color.line, minHeight: 44, justifyContent: 'center' },
-  bubble: { borderRadius: radius.card, padding: space(3), gap: space(2), maxWidth: '92%' },
-  mine: { alignSelf: 'flex-end', backgroundColor: color.iron },
-  theirs: { alignSelf: 'flex-start', backgroundColor: color.card },
+  welcome: { alignItems: 'center', gap: space(2), paddingTop: space(6) },
+  suggestions: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingVertical: space(3), minHeight: 52 },
+  suggestionSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  bubble: { borderRadius: radius.card, paddingHorizontal: space(4), paddingVertical: space(3), gap: space(2), maxWidth: '92%', flexShrink: 1 },
+  mine: { alignSelf: 'flex-end', backgroundColor: color.iron, borderBottomRightRadius: 6 },
+  theirs: { alignSelf: 'flex-start', backgroundColor: color.card, borderBottomLeftRadius: 6 },
   photo: { width: 200, height: 150, borderRadius: radius.input },
   photoTag: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   problem: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.dangerBg, borderRadius: radius.card, padding: space(3) },
@@ -674,9 +686,9 @@ const s = StyleSheet.create({
   add: { ...buttons.filled },
   addedLine: { flexDirection: 'row', alignItems: 'center', gap: space(1) },
   attached: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingVertical: space(2), backgroundColor: color.card, borderTopWidth: 1, borderTopColor: color.line },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space(2), padding: space(3), borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.card },
-  icon: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: color.chalk },
-  input: { ...type.body, flex: 1, minHeight: 44, maxHeight: 120, backgroundColor: color.chalk, borderRadius: radius.card, paddingHorizontal: space(4), paddingVertical: space(3) },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space(2), paddingHorizontal: space(3), paddingVertical: space(2), backgroundColor: color.chalk, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  icon: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: color.card },
+  input: { ...type.body, flex: 1, minHeight: 44, maxHeight: 120, backgroundColor: color.card, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, paddingHorizontal: space(4), paddingVertical: space(3) },
   send: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.iron, alignItems: 'center', justifyContent: 'center' },
   accentButton: { ...buttons.filled, backgroundColor: color.accent },
   accentButtonText: { ...buttons.filledText, color: color.onAccent },

@@ -88,7 +88,7 @@ export function exportRoutes({ asUser }: ReturnType<typeof t.connect>) {
         .select({ date: t.diaryEntries.date, meal: t.diaryEntries.meal, grams: t.diaryEntries.grams, amount: t.diaryEntries.amount, unit: t.diaryEntries.unit, ownName: t.diaryEntries.name, name: t.foods.name, brand: t.foods.brand, kcal: t.foods.kcal, protein: t.foods.protein, carbs: t.foods.carbs, fat: t.foods.fat, fiber: t.foods.fiber, sugar: t.foods.sugar, sodiumMg: t.foods.sodiumMg, micros: t.foods.micros, servingGrams: t.foods.servingGrams, servingLabel: t.foods.servingLabel, portions: t.foods.portions })
         .from(t.diaryEntries)
         .innerJoin(t.foods, eq(t.foods.id, t.diaryEntries.foodId))
-        .where(eq(t.diaryEntries.userId, me))
+        .where(and(eq(t.diaryEntries.userId, me), eq(t.diaryEntries.planned, false)))
         .orderBy(asc(t.diaryEntries.date), asc(t.diaryEntries.createdAt)),
     );
     const per = (v: number | null, g: number) => (v === null ? null : round((v * g) / 100));

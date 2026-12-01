@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { exercises, workoutExercises, workoutSets, workouts, type connect } from '@forkbell/db';
-import { estimatedOneRepMax, exerciseInputSchema, preferencesSchema, progressIdeas, setVolumeKg, todayIn, trainingTips, variationsOf, type PersonalRecord, type SetEntry } from '@forkbell/shared';
+import { estimatedOneRepMax, exerciseInputSchema, hasStartingRatio, incrementKg, startingWeight, preferencesSchema, progressIdeas, setVolumeKg, todayIn, trainingTips, variationsOf, type PersonalRecord, type SetEntry } from '@forkbell/shared';
 import { users } from '@forkbell/db';
 import type { AppEnv } from '../auth.ts';
-import { recentSessions, toExercise, toHowTo, toSet } from '../training.ts';
+import { recentSessions, toExercise, toHowTo, toSet, startingContext } from '../training.ts';
 
 // Spelled out in full: inside the subquery a bare "id" would mean the workout row's id.
 const usesSql = sql<number>`(select count(*) from workout_exercises we where we.exercise_id = "exercises"."id")::int`;
@@ -67,7 +67,12 @@ export function exerciseRoutes({ asUser }: ReturnType<typeof connect>) {
         .select({ ex: exercises, uses: usesSql })
         .from(exercises)
         .where(and(or(eq(exercises.ownerId, c.get('profileId')), isNull(exercises.ownerId)), eq(exercises.muscle, ex.muscle)));
-      return { ex, rows, tips, library };
+      // Never logged: a cautious first weight for sets of about 10.
+      const [u] = await tx.select({ unit: users.weightUnit }).from(users).where(eq(users.id, c.get('profileId'))).limit(1);
+      const starting = !rows.length && ex.kind === 'weight' && hasStartingRatio(ex.name)
+        ? startingWeight({ name: ex.name, repMax: 10, stepKg: incrementKg(ex.increment, u?.unit ?? 'lb'), ...(await startingContext(tx, c.get('profileId'))) })
+        : null;
+      return { ex, rows, tips, library, starting };
     });
     if (!data) return c.json({ error: 'That exercise was not found.' }, 404);
     const exercise = toExercise(data.ex);
@@ -109,7 +114,7 @@ export function exerciseRoutes({ asUser }: ReturnType<typeof connect>) {
       .filter((p) => p.e1rmKg > 0);
 
     const variations = variationsOf(exercise, data.library.map((r) => ({ ...toExercise(r.ex), uses: r.uses })));
-    return c.json({ exercise, howTo: toHowTo(data.ex), records, sessions: sessions.slice(0, 30), trend, tips: data.tips, variations, progressIdeas: progressIdeas(exercise) });
+    return c.json({ exercise, howTo: toHowTo(data.ex), records, sessions: sessions.slice(0, 30), trend, tips: data.tips, variations, progressIdeas: progressIdeas(exercise), starting: data.starting });
   });
 
   return r;

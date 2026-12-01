@@ -14,6 +14,7 @@ export * from './training-tips.ts';
 export * from './emoji.ts';
 export * from './better.ts';
 export * from './training-coach.ts';
+export * from './starting-weight.ts';
 export * from './reminders.ts';
 export * from './checkins.ts';
 export * from './patterns.ts';

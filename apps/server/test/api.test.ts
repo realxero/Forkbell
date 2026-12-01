@@ -577,6 +577,28 @@ test('past days keep the goal they were logged against', async () => {
   assert.ok(me);
 });
 
+test('planned food counts toward nothing until it is marked eaten', async () => {
+  const u = await newUser();
+  const food = (await u.call('POST', '/api/foods', { name: 'Oats', brand: null, source: 'custom', per100: { kcal: 380, protein: 13, carbs: 67, fat: 7 }, servingGrams: null, barcode: null })).body.food;
+  const added = await u.call('POST', '/api/diary', { date: '2026-02-10', meal: 'lunch', grams: 100, foodId: food.id, planned: true });
+  assert.equal(added.status, 201);
+  let day = (await u.call('GET', '/api/diary/2026-02-10')).body;
+  assert.equal(day.entries.length, 0);
+  assert.equal(day.planned.length, 1);
+  assert.equal(day.totals.kcal, 0, 'planned is not eaten');
+  assert.equal((await u.call('GET', '/api/diary/totals?from=2026-02-01&to=2026-02-28')).body.days.length, 0);
+  assert.equal((await u.call('PATCH', `/api/diary/${added.body.entry.id}`, { planned: false })).status, 200);
+  day = (await u.call('GET', '/api/diary/2026-02-10')).body;
+  assert.equal(day.planned.length, 0);
+  assert.equal(day.totals.kcal, 380, 'eaten now, so it counts');
+  // Eaten at a time you fix by hand.
+  const at = '2026-02-10T12:35:00.000Z';
+  assert.equal((await u.call('PATCH', `/api/diary/${added.body.entry.id}`, { loggedAt: at })).status, 200);
+  day = (await u.call('GET', '/api/diary/2026-02-10')).body;
+  assert.equal(day.entries[0].loggedAt, at);
+  assert.equal((await u.call('PATCH', `/api/diary/${added.body.entry.id}`, { loggedAt: 'lunchtime' })).status, 400);
+});
+
 test('recipes carry vitamins and minerals; the diary export uses entry names and amounts', async () => {
   const u = await newUser();
   const milk = (await u.call('POST', '/api/foods', { name: 'Milk', brand: null, source: 'custom', per100: { kcal: 62, protein: 3.3, carbs: 5, fat: 3.3, micros: { calcium: 125 } }, servingGrams: 240, servingLabel: '1 cup', barcode: null })).body.food;

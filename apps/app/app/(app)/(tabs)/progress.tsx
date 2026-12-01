@@ -18,6 +18,7 @@ import { useUnit } from '../../../lib/units';
 import { problem } from '../../../lib/problem';
 import { showToast } from '../../../lib/toast';
 import { Chip } from '../../../components/AmountPicker';
+import { Segmented } from '../../../components/Segmented';
 import { MonthCalendar } from '../../../components/MonthCalendar';
 import { SheetFrame } from '../../../components/Sheet';
 import { KeyboardLift } from '../../../components/KeyboardLift';
@@ -183,9 +184,8 @@ export default function ProgressScreen() {
         <View style={s.titleRow}>
           <Text style={[type.pageTitle, { flex: 1 }]}>Progress</Text>
           {wide && (
-            <View style={{ flexDirection: 'row', gap: space(2) }} accessibilityRole="radiogroup" accessibilityLabel="Detail">
-              <Chip label="Simple" on={!advanced} onPress={() => setAdvanced(false)} />
-              <Chip label="Advanced" on={advanced} onPress={() => setAdvanced(true)} />
+            <View style={{ width: 240 }}>
+              <Segmented label="Detail" options={[{ key: 'simple', label: 'Simple' }, { key: 'advanced', label: 'Advanced' }]} value={advanced ? 'advanced' : 'simple'} onChange={(k) => setAdvanced(k === 'advanced')} />
             </View>
           )}
         </View>
@@ -211,38 +211,45 @@ export default function ProgressScreen() {
             <View style={s.card}>
               <View style={s.row}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <TitleWithInfo title="Trend weight" style={type.label}>
+                  <TitleWithInfo title="Trend weight" style={type.small}>
                     Weigh in at the same time each day. The trend smooths out day-to-day water swings, so it moves more slowly than the scale and is the number to watch.
                   </TitleWithInfo>
                   {latest ? (
-                    <Text style={[type.pageTitle, type.number]} accessibilityLabel={`Trend weight ${units.label(latest.trendKg)}`}>
+                    <Text style={[s.hero, type.number]} accessibilityLabel={`Trend weight ${units.label(latest.trendKg)}`}>
                       {units.show(latest.trendKg)}
-                      <Text style={[type.body, { fontWeight: '700' }]}> {units.unit}</Text>
+                      <Text style={[type.title, { color: color.ironSoft }]}> {units.unit}</Text>
                     </Text>
                   ) : (
                     <Text style={type.body}>Weigh in to start your trend.</Text>
                   )}
                 </View>
                 {latest && weekAgo && (
-                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                    <Text style={type.label}>This week</Text>
-                    <Text style={[s.stat, type.number]}>{signed(latest.trendKg - weekAgo.trendKg)}</Text>
+                  <View style={s.delta} accessibilityLabel={`This week ${signed(latest.trendKg - weekAgo.trendKg)}`}>
+                    <Text style={[type.small, type.number, { color: color.iron, fontWeight: '700' }]}>{signed(latest.trendKg - weekAgo.trendKg)}</Text>
+                    <Text style={type.small}>this week</Text>
                   </View>
                 )}
               </View>
+              {p.weighIns.length > 1 && (
+                <>
+                  <Segmented label="Chart range" options={RANGES.map((r) => ({ key: r.days, label: r.label }))} value={range} onChange={setRange} />
+                  <WeightChart points={shown} goalKg={p.goal.weightKg} show={(kg) => units.label(kg)} />
+                </>
+              )}
               <View style={s.stats}>
                 <Pressable
                   onPress={viewing ? undefined : p.goal.weightKg ? toGoalCard : () => setEditingGoal(true)}
-                  style={s.tile}
+                  style={({ pressed }) => [s.tile, pressed && { opacity: 0.7 }]}
                   accessibilityHint={viewing ? undefined : p.goal.weightKg ? 'Shows the goal and how it’s worked out' : 'Opens the goal to set one'}
                 >
-                  <Text style={type.label}>Goal</Text>
+                  <Text style={type.small}>Goal</Text>
                   <Text style={[type.body, type.number, { fontWeight: '800' }, !p.goal.weightKg && !viewing && { color: color.accent }]}>
                     {!p.goal.weightKg && !viewing ? 'Set a goal' : goalShort(p, units.label)}
                   </Text>
                 </Pressable>
-                <Pressable onPress={toGoalCard} style={s.tile} accessibilityHint="Shows how your burn is worked out">
-                  <Text style={type.label}>Daily burn</Text>
+                <View style={s.split} />
+                <Pressable onPress={toGoalCard} style={({ pressed }) => [s.tile, pressed && { opacity: 0.7 }]} accessibilityHint="Shows how your burn is worked out">
+                  <Text style={type.small}>Daily burn</Text>
                   {p.energy.kcal !== null ? (
                     <Text style={[type.body, type.number, { fontWeight: '800' }]}>{p.energy.kcal.toLocaleString()} kcal</Text>
                   ) : (
@@ -281,15 +288,7 @@ export default function ProgressScreen() {
 
             <View style={wide ? s.columns : s.stack}>
             <View style={[s.stack, wide && s.col]}>
-            <Text style={s.heading} accessibilityRole="header">Weight and goal</Text>
-            {p.weighIns.length > 0 && (
-              <View style={s.card}>
-                <View style={s.chips}>
-                  {RANGES.map((r) => <Chip key={r.days} label={r.label} on={range === r.days} onPress={() => setRange(r.days)} />)}
-                </View>
-                <WeightChart points={shown} goalKg={p.goal.weightKg} show={(kg) => units.label(kg)} />
-              </View>
-            )}
+            <Text style={s.heading} accessibilityRole="header">Goal and body</Text>
 
             <View onLayout={(e) => (goalY.current = e.nativeEvent.layout.y)}>
               <GoalAndBurnCard
@@ -837,18 +836,20 @@ const s = StyleSheet.create({
   stack: { gap: space(3) },
   col: { flex: 1, minWidth: 0 },
   // Group headings: Weight and goal, Food, Training, Recovery and wellbeing, Looking back.
-  heading: { ...type.label, marginTop: space(3) },
+  heading: { ...type.heading, marginTop: space(3) },
   problem: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.dangerBg, borderRadius: radius.card, padding: space(4) },
   retry: { ...buttons.small, minHeight: 44 },
   fieldProblem: { ...type.small, color: color.over },
   warning: { ...type.small, color: color.warnText, backgroundColor: color.warnBg, padding: space(2), borderRadius: radius.input },
-  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) },
+  hero: { fontSize: textSize.large, fontWeight: '800', letterSpacing: -1, color: color.iron },
+  delta: { alignItems: 'center', backgroundColor: color.raised, borderRadius: radius.row, paddingHorizontal: space(3), paddingVertical: space(2), alignSelf: 'flex-end' },
+  split: { width: StyleSheet.hairlineWidth, backgroundColor: color.line, marginHorizontal: space(3) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  stats: { flexDirection: 'row', gap: space(2) },
-  tile: { flex: 1, backgroundColor: color.raised, borderRadius: radius.input, padding: space(3), gap: 2, minHeight: 44 },
-  stat: { fontSize: textSize.stat, fontWeight: '800', color: color.iron },
+  stats: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, paddingTop: space(3) },
+  tile: { flex: 1, gap: 2, minHeight: 44 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderRadius: radius.input, padding: space(3), minHeight: 44 },
   small: { ...buttons.small, alignSelf: 'flex-start', minHeight: 44 },
   smallText: { ...buttons.smallText },
   quiet: { ...buttons.quiet, minHeight: 44 },

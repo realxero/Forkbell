@@ -1,6 +1,6 @@
 import { useAuth } from '../../lib/auth';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../../components/Tap';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,9 +25,11 @@ type Screen = { kind: 'search' } | { kind: 'scan' } | { kind: 'amount'; food: Pi
 
 export default function AddFood() {
   const { me } = useAuth();
-  const params = useLocalSearchParams<{ meal?: Meal; date?: string; scan?: string }>();
+  const params = useLocalSearchParams<{ meal?: Meal; date?: string; scan?: string; planned?: string }>();
   const meal = params.meal ?? mealForTime();
   const date = params.date ?? todayLocal();
+  // Planned food shows greyed in the diary and counts once you tap it as eaten. A later day starts planned.
+  const [planned, setPlanned] = useState(params.planned === '1' || date > todayLocal());
 
   const [view, setView] = useState<Screen>(params.scan ? { kind: 'scan' } : { kind: 'search' });
   const [q, setQ] = useState('');
@@ -73,7 +75,7 @@ export default function AddFood() {
 
   const log = async (food: Pick, grams: number, toMeal: Meal, said?: { amount: number; unit: string }) => {
     setError(null);
-    await addEntry({ date, meal: toMeal, grams, food, ...(said ?? {}) });
+    await addEntry({ date, meal: toMeal, grams, food, planned, ...(said ?? {}) });
   };
 
   /** One tap: log a recent food with last time's amount and stay here to add more. */
@@ -117,11 +119,18 @@ export default function AddFood() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={s.head}>
           <Text style={type.title}>
-            {view.kind === 'scan' ? 'Scan a barcode' : view.kind === 'create' ? 'New food' : view.kind === 'amount' ? 'How much?' : `Add to ${MEAL_NAMES[meal]}`}
+            {view.kind === 'scan' ? 'Scan a barcode' : view.kind === 'create' ? 'New food' : view.kind === 'amount' ? 'How much?' : `${planned ? 'Plan for' : 'Add to'} ${MEAL_NAMES[meal]}`}
           </Text>
           <Pressable onPress={() => router.back()} hitSlop={12} style={buttons.link} accessibilityRole="button">
             <Text style={s.link}>{added.length ? 'Done' : 'Close'}</Text>
           </Pressable>
+        </View>
+        <View style={s.plannedRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={type.body}>Planned</Text>
+            <Text style={type.small}>{planned ? 'Greyed out until you tap it as eaten. It doesn’t count yet.' : 'Counts as eaten now.'}</Text>
+          </View>
+          <Switch value={planned} onValueChange={setPlanned} accessibilityLabel="Planned, not eaten yet" />
         </View>
 
         {view.kind === 'amount' ? (
@@ -131,7 +140,7 @@ export default function AddFood() {
             lastGrams={view.lastGrams ?? lastGramsFor(view.food)}
             initialAmount={lastSaidFor(view.food)}
             date={date}
-            submitLabel={(m) => `Add to ${MEAL_NAMES[m]}`}
+            submitLabel={(m) => `${planned ? 'Plan for' : 'Add to'} ${MEAL_NAMES[m]}`}
             error={error}
             onSubmit={async (g, m, said) => {
               try {
@@ -523,6 +532,7 @@ const s = StyleSheet.create({
   checkOff: { backgroundColor: color.warnBg, borderWidth: 1, borderColor: color.warnBg },
   screen: { flex: 1, backgroundColor: color.chalk },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space(4) },
+  plannedRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingBottom: space(2), minHeight: 44 },
   list: { padding: space(4), gap: space(2), paddingBottom: space(16), maxWidth: 640, width: '100%', alignSelf: 'center' },
   input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: space(2) },

@@ -2,7 +2,7 @@ import { cleanMicros, microsSchema } from './micros.ts';
 import { servingMl } from './amounts.ts';
 import { z } from 'zod';
 import { dateSchema, per100Schema } from './schemas.ts';
-import { MEALS, type Food, type Meal, type Per100 } from './types.ts';
+import { MEALS, type Food, type FoodOrigin, type Meal, type Per100 } from './types.ts';
 
 /** A food Bell suggests logging. Nothing is logged until you confirm it. */
 export interface FoodProposal {
@@ -17,6 +17,8 @@ export interface FoodProposal {
   per100: Per100 | null;
   /** true when the numbers are Bell's estimate rather than a database or label */
   estimate: boolean;
+  /** where the numbers came from, decided by the server from the tools that ran (null for one of your foods) */
+  origin?: FoodOrigin | null;
   note: string | null;
   /** name-based allergy or diet flags, e.g. "may contain milk" */
   warnings: string[];
@@ -101,6 +103,8 @@ export const proposeArgsSchema = z.object({
         date: dateSchema.optional(),
         food_id: z.string().uuid().optional(),
         per100: per100Schema.optional(),
+        /** published numbers for the whole amount; per100 is worked out from these */
+        totals: z.object({ kcal: z.number().min(0).max(20000), protein: z.number().min(0).max(2000), carbs: z.number().min(0).max(2000), fat: z.number().min(0).max(2000) }).optional(),
         estimate: z.boolean().optional(),
         note: z.string().max(300).nullish(),
         /** calories seen on a photo or label, or said by the person, for this amount */

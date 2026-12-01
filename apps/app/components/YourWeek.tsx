@@ -98,7 +98,7 @@ export function YourWeek({ program, finished, pastDates = [], onChanged, onStart
                 {d.done ? (
                   <Ionicons name="checkmark-circle" size={22} color={color.iron} />
                 ) : d.routine ? (
-                  <View style={[s.dot, { backgroundColor: color.accent }]} />
+                  <View style={s.workoutDot} />
                 ) : (
                   <View style={[s.dot, { backgroundColor: color.track }]} />
                 )}
@@ -126,7 +126,7 @@ export function YourWeek({ program, finished, pastDates = [], onChanged, onStart
               ))}
               <Chip label="Rest" on={!day.routine} onPress={() => void planDay(day.date, 'rest')} />
             </View>
-            {day.routine ? <RoutinePreview routine={day.routine} /> : <Text style={type.small}>A rest day.</Text>}
+            {day.routine ? <RoutinePreview routine={day.routine} onChanged={onChanged} onLeave={() => setPlanning(null)} /> : <Text style={type.small}>A rest day.</Text>}
             {day.planned && (
               <Pressable onPress={() => void planDay(day.date, null)} style={buttons.link} accessibilityRole="button">
                 <Text style={s.link}>Follow the program instead</Text>
@@ -238,9 +238,11 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
   week: { flexDirection: 'row', gap: 4 },
-  day: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: space(2), borderRadius: radius.input, backgroundColor: color.raised },
-  today: { borderWidth: 1.5, borderColor: color.accent },
-  dot: { width: 10, height: 10, borderRadius: 5, marginVertical: 6 },
+  day: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: space(2), borderRadius: radius.input, minHeight: 44 },
+  today: { backgroundColor: color.raised },
+  /** a workout still to do: an iron ring that fills with a tick when done */
+  workoutDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2.5, borderColor: color.iron },
+  dot: { width: 8, height: 8, borderRadius: 4, marginVertical: 7 },
   /** a day you planned yourself */
   mine: { width: 14, height: 2, borderRadius: 1, backgroundColor: color.iron },
   name: { fontSize: 10, fontWeight: '700', color: color.iron, textAlign: 'center', paddingHorizontal: 2 },

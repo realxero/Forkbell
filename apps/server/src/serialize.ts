@@ -16,5 +16,6 @@ export function toFood(r: FoodRow): Food {
     servingLabel: r.servingLabel,
     barcode: r.barcode,
     portions: r.portions ?? [],
+    origin: r.origin ?? null,
   };
 }
