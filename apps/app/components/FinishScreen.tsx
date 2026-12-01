@@ -79,71 +79,79 @@ export function FinishScreen({ w, summary }: { w: Workout; summary: FinishSummar
   const vol = (kg: number) => `${Math.round(units.unit === 'lb' ? kg / 0.45359237 : kg).toLocaleString()} ${units.unit}`;
   const comparison = volumeComparison(summary.volumeKg);
 
+  const weekLine = weekCount === null ? null : goal ? `${weekCount} of ${goal} workouts this week${weekCount >= goal ? '. Weekly goal done!' : `, ${goal - weekCount} to go`}` : `${weekCount} workouts this week`;
+
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0 }} pointerEvents="none"><Confetti /></View>
         <View style={s.hero}>
-          <BellAvatar size={84} />
-          <Text style={[type.hero, { fontSize: textSize.large, textAlign: 'center' }]}>{cheer}</Text>
-          <Text style={[type.body, { textAlign: 'center' }]}>{w.name} is saved.</Text>
+          <BellAvatar size={72} />
+          <Text style={[type.pageTitle, { textAlign: 'center' }]}>{cheer}</Text>
+          <Text style={[type.small, { textAlign: 'center' }]}>{w.name} is saved.</Text>
         </View>
 
-        <View style={s.tiles}>
-          <Tile icon="time-outline" label="Time" value={formatDuration(summary.durationSeconds)} />
-          <Tile icon="layers-outline" label="Sets" value={String(summary.sets)} />
-          <Tile icon="repeat-outline" label="Reps" value={String(reps)} />
-          <Tile icon="barbell-outline" label="Volume" value={vol(summary.volumeKg)} />
+        <View style={s.card}>
+          <View style={s.split}>
+            <Stat label="Time" value={formatDuration(summary.durationSeconds)} />
+            <View style={s.vline} />
+            <Stat label="Sets" value={String(summary.sets)} />
+            <View style={s.vline} />
+            <Stat label="Reps" value={String(reps)} />
+          </View>
+          <View style={s.hline} />
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <Text style={[s.big, type.number]} numberOfLines={1} adjustsFontSizeToFit>{vol(summary.volumeKg)}</Text>
+            <Text style={type.small}>{comparison ?? 'Total lifted'}</Text>
+          </View>
         </View>
-        {comparison && <Text style={[type.body, { textAlign: 'center' }]}>{comparison}</Text>}
 
         {summary.records.length > 0 && (
-          <View style={[s.card, { borderColor: color.accent, borderWidth: 2 }]}>
-            <Text style={type.title}>🏆 {summary.records.length === 1 ? 'New personal record' : `${summary.records.length} new personal records`}</Text>
+          <View style={s.card}>
+            <View style={s.head}>
+              <View style={s.badge}><Ionicons name="trophy-outline" size={18} color={color.iron} /></View>
+              <Text style={type.title}>{summary.records.length === 1 ? 'New personal record' : `${summary.records.length} new personal records`}</Text>
+            </View>
             {summary.records.map((r, i) => (
               <View key={i} style={s.row}>
-                <Text style={[type.body, { fontWeight: '700', flex: 1 }]}>{r.exerciseName}</Text>
+                {i > 0 && <View style={[s.rowLine, { marginBottom: space(3) }]} />}
+                <Text style={[type.body, { fontWeight: '700' }]}>{r.exerciseName}</Text>
                 <Text style={type.small}>{RECORD_NAMES[r.kind]}: {recordValue(r)}</Text>
               </View>
             ))}
           </View>
         )}
-        {summary.offline && <Text style={type.small}>Saved on this phone. Records are checked once it syncs.</Text>}
+        {summary.offline && <Text style={[type.small, { textAlign: 'center' }]}>Saved on this phone. Records are checked once it syncs.</Text>}
 
         <View style={s.card}>
-          <Text style={type.label}>Compared with last time</Text>
-          {last ? (
-            <Text style={type.body}>
-              {diff! >= 0 ? `${vol(diff!)} more volume than` : `${vol(-diff!)} less volume than`} your last {w.name} ({last.date.slice(5).replace('-', '/')}).
-              {diff! > 0 ? ' Progress!' : ' Some days are lighter; that’s training.'}
-            </Text>
-          ) : (
-            <Text style={type.body}>{w.name === 'Workout' ? 'Start from a program routine and Forkbell compares each session with the last.' : `Your first ${w.name}. This is the one to beat next time.`}</Text>
-          )}
-          {weekCount !== null && (
-            <Text style={type.body}>
-              {goal ? `${weekCount} of ${goal} workouts this week.${weekCount >= goal ? ' Weekly goal done!' : ` ${goal - weekCount} to go.`}` : `${weekCount} workouts this week.`}
-            </Text>
-          )}
-          {nextUp && <Text style={type.body}>Next up: <Text style={{ fontWeight: '800' }}>{nextUp}</Text></Text>}
+          <Line icon={diff !== null && diff < 0 ? 'trending-down' : 'trending-up'}>
+            {last
+              ? `${diff! >= 0 ? `${vol(diff!)} more` : `${vol(-diff!)} less`} than your last ${w.name} (${last.date.slice(5).replace('-', '/')}).${diff! > 0 ? ' Progress!' : ' Some days are lighter; that’s training.'}`
+              : w.name === 'Workout' ? 'Start from a program routine and Forkbell compares each session with the last.' : `Your first ${w.name}. This is the one to beat next time.`}
+          </Line>
+          {weekLine && <><View style={s.rowLine} /><Line icon="calendar-outline">{weekLine}</Line></>}
+          {nextUp && <><View style={s.rowLine} /><Line icon="arrow-forward">Next up: <Text style={{ fontWeight: '700' }}>{nextUp}</Text></Line></>}
         </View>
 
         {muscles.length > 0 && (
           <View style={s.card}>
-            <Text style={type.label}>Muscles worked</Text>
+            <Text style={type.heading}>Muscles worked</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space(2) }}>
               {muscles.map(([m, n]) => (
-                <View key={m} style={s.pill}><Text style={{ color: color.onAccent, fontWeight: '700' }}>{cap(m)} · {n} sets</Text></View>
+                <View key={m} style={s.pill}><Text style={s.pillText}>{cap(m)} <Text style={{ color: color.ironSoft }}>{n}</Text></Text></View>
               ))}
             </View>
-            <Text style={type.small}>Give these about 48 hours before training them hard again. The muscle map on Train shows what’s due.</Text>
+            <Text style={type.small}>Give these about 48 hours before training them hard again.</Text>
           </View>
         )}
 
-        <Pressable onPress={() => router.replace({ pathname: '/stretches', params: { kind: 'static', muscles: coolMuscles.join(','), start: '1' } })} style={s.coolDown}>
-          <Ionicons name="body-outline" size={20} color={color.accent} />
-          <Text style={[s.link, { flex: 1 }]}>Cool down: stretch {coolMuscles.slice(0, 3).join(', ') || 'what you trained'}</Text>
-          <Ionicons name="chevron-forward" size={18} color={color.accent} />
+        <Pressable onPress={() => router.replace({ pathname: '/stretches', params: { kind: 'static', muscles: coolMuscles.join(','), start: '1' } })} style={[s.card, s.head]}>
+          <View style={s.badge}><Ionicons name="body-outline" size={18} color={color.iron} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { fontWeight: '700' }]}>Cool down</Text>
+            <Text style={type.small}>Stretch {coolMuscles.slice(0, 3).join(', ') || 'what you trained'}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
         </Pressable>
 
         <Pressable onPress={() => router.back()} style={s.button}>
@@ -154,27 +162,40 @@ export function FinishScreen({ w, summary }: { w: Workout; summary: FinishSummar
   );
 }
 
-function Tile({ icon, label, value }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={s.tile}>
-      <Ionicons name={icon} size={18} color={color.accent} />
+    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
       <Text style={[type.title, type.number]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       <Text style={type.small}>{label}</Text>
     </View>
   );
 }
 
+function Line({ icon, children }: { icon: ComponentProps<typeof Ionicons>['name']; children: React.ReactNode }) {
+  return (
+    <View style={s.line}>
+      <Ionicons name={icon} size={18} color={color.ironSoft} />
+      <Text style={[type.body, { flex: 1 }]}>{children}</Text>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.chalk },
-  content: { padding: space(4), paddingBottom: space(16), gap: space(4), maxWidth: 640, width: '100%', alignSelf: 'center' },
-  hero: { alignItems: 'center', gap: space(2), paddingTop: space(4) },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  tile: { flexGrow: 1, flexBasis: '45%', backgroundColor: color.card, borderRadius: radius.card, padding: space(3), gap: 2, borderWidth: 1, borderColor: color.line },
-  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2), borderWidth: 1, borderColor: color.line },
-  row: { gap: 2, paddingVertical: space(1), borderTopWidth: 1, borderTopColor: color.line },
-  pill: { backgroundColor: color.accent, borderRadius: 999, paddingHorizontal: space(3), paddingVertical: space(1) },
-  coolDown: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, borderRadius: radius.card, padding: space(4), borderWidth: 1, borderColor: color.line },
-  link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
-  button: { ...buttons.filled },
+  content: { padding: space(4), paddingBottom: space(16), gap: space(3), maxWidth: 640, width: '100%', alignSelf: 'center' },
+  hero: { alignItems: 'center', gap: space(2), paddingTop: space(6), paddingBottom: space(3) },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) },
+  split: { flexDirection: 'row', alignItems: 'center' },
+  vline: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: color.line },
+  hline: { height: StyleSheet.hairlineWidth, backgroundColor: color.line },
+  big: { fontSize: textSize.large, fontWeight: '800', letterSpacing: -1, color: color.iron },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  badge: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  row: { gap: 2 },
+  rowLine: { height: StyleSheet.hairlineWidth, backgroundColor: color.line },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: space(3) },
+  pill: { backgroundColor: color.raised, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(1) },
+  pillText: { color: color.iron, fontWeight: '700', fontSize: textSize.small },
+  button: { ...buttons.filled, marginTop: space(2) },
   buttonText: { ...buttons.filledText },
 });
