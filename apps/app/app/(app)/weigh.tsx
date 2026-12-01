@@ -22,6 +22,8 @@ import { VoiceButton, voiceAvailable } from '../../components/VoiceButton';
 import { lidarStatus, lidarSupported } from '../../modules/forkbell-depth';
 import { color, radius, space, type, textSize } from '../../lib/theme';
 import { buttons } from '../../lib/buttons';
+import { BackLink } from '../../components/BackLink';
+import { Segmented } from '../../components/Segmented';
 
 type Pick = Food | FoodCandidate;
 type Item = { key: number; food: Pick; value: string; leftover: string | null };
@@ -91,12 +93,12 @@ export default function Weigh() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-          <Pressable onPress={() => router.back()} hitSlop={12}><Text style={s.link}>‹ Back</Text></Pressable>
+          <BackLink />
           <Text style={type.pageTitle}>Weigh your meal</Text>
           {lidarSupported && (
             <Pressable onPress={() => router.push({ pathname: '/scan', params: { meal, date } })} style={s.lidar} accessibilityHint="Measures each food on the plate with the LiDAR camera">
-              <Ionicons name="scan-outline" size={20} color={color.accent} />
-              <Text style={[s.link, { flex: 1 }]}>Measure the plate with LiDAR instead</Text>
+              <View style={s.badge}><Ionicons name="scan-outline" size={18} color={color.iron} /></View>
+              <Text style={[type.body, { flex: 1 }]}>Measure the plate with LiDAR instead</Text>
               <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
             </Pressable>
           )}
@@ -108,19 +110,13 @@ export default function Weigh() {
             {shownMeals().map((m) => <Chip key={m} label={MEAL_NAMES[m]} on={meal === m} onPress={() => setMeal(m)} />)}
           </View>
 
-          <Text style={type.label}>On</Text>
+          <Text style={s.sub}>On</Text>
           <View style={s.chips}>
             <Chip label="Tared plate" on={!plateId} onPress={() => pickPlate(null)} />
             {containers.map((c) => <Chip key={c.id} label={`${c.name} (${c.grams} g)`} on={plateId === c.id} onPress={() => pickPlate(c.id)} />)}
           </View>
 
-          <View style={s.tabs} accessibilityRole="tablist">
-            {(['tare', 'total'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} style={[s.tab, mode === m && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
-                <Text style={[s.tabText, mode === m && { color: color.onAccent }]}>{m === 'tare' ? 'Tare between foods' : 'Type the scale’s total'}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Segmented label="How you weigh" value={mode} onChange={setMode} options={[{ key: 'tare', label: 'Tare between foods' }, { key: 'total', label: 'Scale’s total' }]} />
           <Text style={type.small}>{how}</Text>
 
           {items.map((it, k) => {
@@ -183,14 +179,14 @@ export default function Weigh() {
           })}
 
           <Pressable onPress={() => setPicking(true)} style={s.add}>
-            <Ionicons name="add" size={20} color={color.accent} />
-            <Text style={s.link}>{items.length ? 'Add the next food' : 'Add the first food'}</Text>
+            <Ionicons name="add" size={20} color={color.iron} />
+            <Text style={s.addText}>{items.length ? 'Add the next food' : 'Add the first food'}</Text>
           </Pressable>
 
           {error && <Text style={{ color: color.over }}>{error}</Text>}
           {items.length > 0 && (
             <Pressable onPress={log} disabled={!ready || saving} style={[s.primary, (!ready || saving) && { opacity: 0.4 }]}>
-              {saving ? <ActivityIndicator color={color.onAccent} /> : <Text style={s.primaryText}>Log {items.length} to {MEAL_NAMES[meal]} · {Math.round(kcal)} kcal</Text>}
+              {saving ? <ActivityIndicator color={color.chalk} /> : <Text style={s.primaryText}>Log {items.length} to {MEAL_NAMES[meal]} · {Math.round(kcal)} kcal</Text>}
             </Pressable>
           )}
 
@@ -317,7 +313,7 @@ function FoodPicker({ visible, recent, onPick, onClose }: { visible: boolean; re
             </>
           ) : (
             <>
-              <Text style={type.label}>Recent</Text>
+              <Text style={s.sub}>Recent</Text>
               {recentFoods.map((r) => row(r.food, r.food.id, `last ${r.lastGrams} g`))}
             </>
           )}
@@ -333,19 +329,19 @@ const s = StyleSheet.create({
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   small: { color: color.accent, fontWeight: '600', fontSize: textSize.control },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  tabs: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.pill, padding: 4, gap: 4 },
-  tab: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space(2) },
-  tabOn: { backgroundColor: color.accent },
-  tabText: { fontWeight: '700', color: color.iron, fontSize: textSize.control, textAlign: 'center' },
-  card: { backgroundColor: color.card, borderRadius: radius.row, padding: space(3), gap: space(2) },
+  sub: { fontSize: textSize.small, fontWeight: '700', color: color.iron },
+  badge: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
   big: { width: 120, fontSize: textSize.stat, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  add: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 48, justifyContent: 'center', borderRadius: radius.row, borderWidth: 1, borderColor: color.line, borderStyle: 'dashed' },
-  primary: { backgroundColor: color.accent, borderRadius: radius.row, paddingVertical: space(4), alignItems: 'center' },
-  primaryText: { color: color.onAccent, fontWeight: '800', fontSize: textSize.body },
+  add: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 48, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: color.raised },
+  addText: { color: color.iron, fontWeight: '700', fontSize: textSize.body },
+  // The screen's main action is iron (DESIGN.md), not the accent.
+  primary: { ...buttons.filled },
+  primaryText: { ...buttons.filledText },
   secondary: { minHeight: 44, justifyContent: 'center' },
   sheet: { height: '80%' },
-  lidar: { flexDirection: 'row', alignItems: 'center', gap: space(2), backgroundColor: color.card, borderRadius: radius.row, padding: space(3) },
+  lidar: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, borderRadius: radius.card, padding: space(3), paddingLeft: space(4) },
   pick: { paddingVertical: space(3), borderBottomWidth: 1, borderBottomColor: color.line },
 });

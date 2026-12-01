@@ -60,7 +60,7 @@ export function SetPad({
   return (
     <View style={[s.pad, { paddingBottom: insets.bottom + space(2) }]}>
       <View style={s.top}>
-        <Text style={[type.label, { flex: 1 }]} numberOfLines={1}>{title}</Text>
+        <Text style={[type.small, { flex: 1, fontWeight: '700', color: color.iron }]} numberOfLines={1}>{title}</Text>
         {extra}
         <Pressable onPress={onDone} hitSlop={8} style={s.done} accessibilityRole="button" accessibilityLabel="Hide the number pad">
           <Ionicons name="chevron-down" size={22} color={color.iron} />

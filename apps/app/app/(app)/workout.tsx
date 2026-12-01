@@ -118,7 +118,7 @@ const sepFor = (f: Field): '.' | ':' | null => (f === 'reps' || f === 'seconds' 
 const fieldName = (f: Field, unit: 'lb' | 'kg') => (f === 'weight' ? unit : f === 'rpe' ? 'RPE' : f === 'distance' ? (unit === 'lb' ? 'miles' : 'km') : f);
 
 /** A rest kept on the phone, so leaving the workout screen doesn't lose it. */
-type KeptRest = { end: number; total: number; next: string | null; short: string | null; planned: number; startedAt: number };
+type KeptRest = { end: number; total: number; next: string | null; short: string | null; planned: number; startedAt: number; at?: number | null };
 const restKey = (workoutId: string) => `device:rest:${workoutId}`;
 
 /**
@@ -245,11 +245,19 @@ export default function WorkoutScreen() {
   // Leaving the screen keeps it; Skip, Finish and Discard cancel it.
   const restNext = useRef<string | null>(keptLive?.next ?? null);
   const restShort = useRef<string | null>(keptLive?.short ?? null);
+  // Which exercise is next. The words are worked out from the live workout, so changing
+  // the next set's weight or reps during the rest shows up on the timer and the alert.
+  const restAt = useRef<number | null>(keptLive?.at ?? null);
+  if (restEnd && w && restAt.current !== null) {
+    restNext.current = nextLabel(w.exercises, restAt.current, units.unit, units.show) ?? restNext.current;
+    restShort.current = nextShort(w.exercises, restAt.current) ?? restShort.current;
+  }
+  const nextNow = restEnd ? restNext.current : null;
   useEffect(() => {
     if (restEnd) void scheduleRestAlert(restEnd, restNext.current).catch(() => {});
     else void cancelRestAlert();
-    writeCache(restKey(id), restEnd ? ({ end: restEnd, total: restTotal, next: restNext.current, short: restShort.current, planned: restPlan.current.planned, startedAt: restPlan.current.startedAt } satisfies KeptRest) : null);
-  }, [restEnd]); // eslint-disable-line react-hooks/exhaustive-deps
+    writeCache(restKey(id), restEnd ? ({ end: restEnd, total: restTotal, next: restNext.current, short: restShort.current, planned: restPlan.current.planned, startedAt: restPlan.current.startedAt, at: restAt.current } satisfies KeptRest) : null);
+  }, [restEnd, nextNow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The lock screen card (iPhone Live Activity): sets done, or the rest countdown and what's next.
   // It stays up when you leave this screen; finishing or discarding takes it down.
@@ -454,6 +462,7 @@ export default function WorkoutScreen() {
     }
     if (then.rest > 0) {
       // For the notification and the coach: another set of this, or the next exercise.
+      restAt.current = then.next;
       restNext.current = nextLabel(list, then.next, units.unit, units.show) ?? nextName;
       restShort.current = nextShort(list, then.next);
       told.current = new Set();

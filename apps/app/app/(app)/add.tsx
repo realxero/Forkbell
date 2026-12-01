@@ -14,6 +14,7 @@ import { AmountPicker, Chip, MEAL_NAMES } from '../../components/AmountPicker';
 import { BarcodeCamera } from '../../components/BarcodeCamera';
 import { FoodIcon } from '../../components/FoodIcon';
 import { MealShortcuts } from '../../components/MealShortcuts';
+import { Segmented } from '../../components/Segmented';
 import { color, radius, space, type, textSize } from '../../lib/theme';
 import { SkeletonRows } from '../../components/Skeleton';
 import { buttons } from '../../lib/buttons';
@@ -125,12 +126,15 @@ export default function AddFood() {
             <Text style={s.link}>{added.length ? 'Done' : 'Close'}</Text>
           </Pressable>
         </View>
+        <View style={{ paddingHorizontal: space(4) }}>
         <View style={s.plannedRow}>
+          <View style={s.badge}><Ionicons name="calendar-outline" size={18} color={color.iron} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={type.body}>Planned</Text>
+            <Text style={[type.body, { fontWeight: '600' }]}>Planned</Text>
             <Text style={type.small}>{planned ? 'Greyed out until you tap it as eaten. It doesn’t count yet.' : 'Counts as eaten now.'}</Text>
           </View>
           <Switch value={planned} onValueChange={setPlanned} accessibilityLabel="Planned, not eaten yet" />
+        </View>
         </View>
 
         {view.kind === 'amount' ? (
@@ -195,18 +199,26 @@ export default function AddFood() {
         ) : (
           <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
             <View style={s.searchRow}>
-              <TextInput
-                value={q}
-                onChangeText={setQ}
-                placeholder="Search foods or brands"
-                placeholderTextColor={color.placeholder}
-                accessibilityLabel="Search foods or brands"
-                autoFocus={Platform.OS === 'web'}
-                style={[s.input, { flex: 1 }]}
-                returnKeyType="search"
-              />
-              <Pressable onPress={() => { setError(null); setView({ kind: 'scan' }); }} style={s.scanButton} accessibilityLabel="Scan a barcode">
-                <Text style={s.scanText}>Scan</Text>
+              <View style={s.search}>
+                <Ionicons name="search" size={18} color={color.ironSoft} />
+                <TextInput
+                  value={q}
+                  onChangeText={setQ}
+                  placeholder="Search foods or brands"
+                  placeholderTextColor={color.placeholder}
+                  accessibilityLabel="Search foods or brands"
+                  autoFocus={Platform.OS === 'web'}
+                  style={s.searchInput}
+                  returnKeyType="search"
+                />
+                {q.length > 0 && (
+                  <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel="Clear search">
+                    <Ionicons name="close-circle" size={18} color={color.ironSoft} />
+                  </Pressable>
+                )}
+              </View>
+              <Pressable onPress={() => { setError(null); setView({ kind: 'scan' }); }} style={s.scanRound} accessibilityLabel="Scan a barcode">
+                <Ionicons name="barcode-outline" size={22} color={color.chalk} />
               </Pressable>
             </View>
             {error && <Text style={s.error}>{error}</Text>}
@@ -223,7 +235,11 @@ export default function AddFood() {
                 {found?.errors.map((m) => <Text key={m} style={type.small}>{m}</Text>)}
 
                 {found && found.mine.length > 0 && <Text style={s.section}>Your foods and common foods</Text>}
-                {found?.mine.map((f) => <Row key={f.id} food={f} onPress={() => setView({ kind: 'amount', food: f })} />)}
+                {found && found.mine.length > 0 && (
+                  <View style={s.group}>
+                    {found.mine.map((f, i) => <Row key={f.id} first={i === 0} food={f} onPress={() => setView({ kind: 'amount', food: f })} />)}
+                  </View>
+                )}
 
                 {found && found.results.length > 0 && (
                   <>
@@ -231,16 +247,33 @@ export default function AddFood() {
                     <Text style={type.small}>Best match first; among similar ones, lab-measured and makers’ labels before community entries.</Text>
                   </>
                 )}
-                {found?.results.map((f) => <Row key={`${f.source}:${f.sourceId}`} food={f} onPress={() => setView({ kind: 'amount', food: f })} />)}
+                {found && found.results.length > 0 && (
+                  <View style={s.group}>
+                    {found.results.map((f, i) => <Row key={`${f.source}:${f.sourceId}`} first={i === 0} food={f} onPress={() => setView({ kind: 'amount', food: f })} />)}
+                  </View>
+                )}
 
                 {found && !searching && found.mine.length + found.results.length === 0 && (
                   <Text style={type.body}>Nothing matches “{q.trim()}”. Add it as your own food below.</Text>
                 )}
               </>
             )}
-            <Pressable onPress={() => setView({ kind: 'create' })} style={{ paddingVertical: space(3) }}>
-              <Text style={s.link}>Create your own food</Text>
-            </Pressable>
+            <View style={[s.group, { marginTop: space(3) }]}>
+              <Pressable onPress={() => setView({ kind: 'create' })} style={s.row}>
+                <View style={s.badge}><Ionicons name="create-outline" size={18} color={color.iron} /></View>
+                <Text style={[type.body, { flex: 1 }]}>Create your own food</Text>
+                <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
+              </Pressable>
+              <View style={s.line} />
+              <Pressable onPress={() => router.push('/recipes')} style={s.row}>
+                <View style={s.badge}><Ionicons name="restaurant-outline" size={18} color={color.iron} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={type.body}>Recipes</Text>
+                  <Text style={type.small}>Build a dish from ingredients</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
+              </Pressable>
+            </View>
           </ScrollView>
         )}
       </KeyboardAvoidingView>
@@ -269,12 +302,11 @@ function RecentList({
   const list = data[tab];
   return (
     <>
-      <View style={[s.searchRow, { marginTop: space(2) }]}>
-        <Chip label="Recent" on={tab === 'recent'} onPress={() => setTab('recent')} />
-        <Chip label="Most logged" on={tab === 'frequent'} onPress={() => setTab('frequent')} />
+      <View style={{ marginTop: space(2) }}>
+        <Segmented label="Show" value={tab} onChange={setTab} options={[{ key: 'recent', label: 'Recent' }, { key: 'frequent', label: 'Most logged' }]} />
       </View>
       {list.length === 0 && <Text style={type.small}>Foods you log more than once show up here.</Text>}
-      {list.map((r) => {
+      {list.length > 0 && <View style={s.group}>{list.map((r, i) => {
         const amount = entryAmountText({ grams: r.lastGrams, amount: r.lastAmount, unit: r.lastUnit, food: r.food }, me?.weightUnit ?? 'lb');
         const kcal = forAmount(r.food.per100, r.lastGrams).kcal;
         return (
@@ -289,6 +321,7 @@ function RecentList({
             accessibilityActions={[{ name: 'again', label: `Add ${amount} again` }]}
             onAccessibilityAction={(e) => e.nativeEvent.actionName === 'again' && onQuickAdd(r)}
           >
+            {i > 0 && <View style={s.rowLine} />}
             <FoodIcon name={r.food.name} brand={r.food.brand} size={36} />
             <View style={{ flex: 1 }}>
               <Text style={type.body} numberOfLines={1}>{r.food.name}</Text>
@@ -297,16 +330,16 @@ function RecentList({
               </Text>
             </View>
             <Pressable onPress={() => onQuickAdd(r)} hitSlop={8} style={s.plus} accessibilityLabel={`Add ${amount} of ${r.food.name}`}>
-              <Ionicons name="add" size={22} color={color.chalk} />
+              <Ionicons name="add" size={22} color={color.iron} />
             </Pressable>
           </Pressable>
         );
-      })}
+      })}</View>}
     </>
   );
 }
 
-function Row({ food, onPress }: { food: Pick; onPress: () => void }) {
+function Row({ food, onPress, first }: { food: Pick; onPress: () => void; first?: boolean }) {
   const serving = food.servingGrams ? forAmount(food.per100, food.servingGrams).kcal : null;
   const portion = food.portions[0];
   // Where the numbers come from, so a lab-measured food and a community entry don't look the same.
@@ -318,6 +351,7 @@ function Row({ food, onPress }: { food: Pick; onPress: () => void }) {
       style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
       accessibilityLabel={`${food.name}${food.brand ? `, ${food.brand}` : ''}. ${kind.about}`}
     >
+      {!first && <View style={s.rowLine} />}
       <FoodIcon name={food.name} brand={food.brand} size={36} />
       <View style={{ flex: 1 }}>
         <Text style={type.body} numberOfLines={2}>{tidyName(food.name)}</Text>
@@ -532,15 +566,22 @@ const s = StyleSheet.create({
   checkOff: { backgroundColor: color.warnBg, borderWidth: 1, borderColor: color.warnBg },
   screen: { flex: 1, backgroundColor: color.chalk },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space(4) },
-  plannedRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), paddingBottom: space(2), minHeight: 44 },
+  plannedRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), padding: space(3), paddingLeft: space(4), minHeight: 44, backgroundColor: color.card, borderRadius: radius.card, maxWidth: 608, width: '100%', alignSelf: 'center' },
+  badge: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 48, paddingHorizontal: space(4), borderRadius: radius.pill, backgroundColor: color.card },
+  searchInput: { ...type.body, flex: 1, paddingVertical: space(3), outlineStyle: 'none' } as object,
+  scanRound: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: color.iron, alignItems: 'center', justifyContent: 'center' },
+  group: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginLeft: space(4) + 32 + space(3) },
+  rowLine: { position: 'absolute', top: 0, right: 0, left: space(4) + 36 + space(3), height: StyleSheet.hairlineWidth, backgroundColor: color.line },
   list: { padding: space(4), gap: space(2), paddingBottom: space(16), maxWidth: 640, width: '100%', alignSelf: 'center' },
   input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   scanButton: { backgroundColor: color.iron, borderRadius: radius.input, paddingHorizontal: space(4), paddingVertical: space(3) },
   scanText: { color: color.chalk, fontWeight: '700', fontSize: textSize.body },
   section: { ...type.small, fontWeight: '700', marginTop: space(3) },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, padding: space(3), borderRadius: radius.input },
-  plus: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.iron, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(3), paddingHorizontal: space(4), minHeight: 56 },
+  plus: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   added: { ...type.small, color: color.iron, fontWeight: '700' },
   error: { ...type.body, color: color.over },
   button: { ...buttons.filled, marginTop: space(2) },
