@@ -227,7 +227,7 @@ The small coloured squares behind icons in Settings rows and on the Health card,
 - **Body** (400, 16 pt): reading text, rows and main button words.
 - **Control** (700, 15 pt): words on small buttons, chips, links and toasts.
 - **Small** (400, 13 pt, Soft Iron): secondary lines under a row.
-- **Label** (700, 12 pt, 0.6 tracking, uppercase, Soft Iron): section labels, tags and badges.
+- **Label** (700, small size, sentence case, Soft Iron): section labels and field labels. No all-caps anywhere.
 - **Caption** (400, 11 pt): credits, units under a ring, tab labels (700 there).
 
 ### Named Rules

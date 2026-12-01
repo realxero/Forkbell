@@ -152,7 +152,7 @@ const s = StyleSheet.create({
   compact: { aspectRatio: 2.4 },
   frame: { aspectRatio: 3 / 2, borderRadius: radius.row, backgroundColor: color.raised },
   step: { flexDirection: 'row', gap: space(3), alignItems: 'flex-start' },
-  num: { width: 24, height: 24, borderRadius: 12, overflow: 'hidden', textAlign: 'center', lineHeight: 24, fontWeight: '800', fontSize: textSize.small, color: color.onAccent, backgroundColor: color.accent },
+  num: { width: 24, height: 24, borderRadius: 12, overflow: 'hidden', textAlign: 'center', lineHeight: 24, fontWeight: '800', fontSize: textSize.small, color: color.iron, backgroundColor: color.raised },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
   sheet: { maxHeight: '88%' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

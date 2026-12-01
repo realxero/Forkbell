@@ -20,6 +20,7 @@ import { StretchSession } from '../../components/StretchSession';
 import { wash } from '../../components/ExercisePicker';
 import { color, radius, space, type, textSize } from '../../lib/theme';
 import { BackLink } from '../../components/BackLink';
+import { Segmented } from '../../components/Segmented';
 import { SkeletonRows } from '../../components/Skeleton';
 
 const CREDIT = 'Steps and pictures: Free Exercise DB (public domain)';
@@ -67,13 +68,7 @@ export default function Stretches() {
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <BackLink />
         <Text style={type.pageTitle}>Warm-up and stretches</Text>
-        <View style={s.tabs} accessibilityRole="tablist">
-          {STRETCH_KINDS.map((k) => (
-            <Pressable key={k.kind} onPress={() => setKind(k.kind)} style={[s.tab, kind === k.kind && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: kind === k.kind }}>
-              <Text style={[s.tabText, kind === k.kind && { color: color.chalk }]}>{k.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented label="Kind" value={kind} onChange={setKind} options={STRETCH_KINDS.map((k) => ({ key: k.kind, label: k.label }))} />
         {/* The usual timing once here, so each row only says what's different about it. */}
         <Text style={type.small}>{info.when} Each one: {stretchDose({ kind, sides: false }).label.replace(/^Hold /, 'hold ')}.</Text>
 
@@ -105,8 +100,10 @@ export default function Stretches() {
         )}
 
         {all && <Text style={type.label}>{shown.length} {info.label.toLowerCase()} moves</Text>}
-        {shown.map((x) => (
+        {shown.length > 0 && <View style={s.group}>
+        {shown.map((x, i) => (
           <Pressable key={x.key} onPress={() => setOpen(x)} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]} accessibilityHint="Opens the pictures and steps">
+            {i > 0 && <View style={s.rowLine} />}
             <View style={s.thumb}>
               <Image source={pictureSource(picturePath(x.howToRef, 0))} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
               <View style={wash} pointerEvents="none" />
@@ -118,6 +115,7 @@ export default function Stretches() {
             <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
           </Pressable>
         ))}
+        </View>}
       </ScrollView>
 
       <Modal visible={Boolean(open)} transparent animationType="slide" onRequestClose={() => setOpen(null)}>
@@ -146,16 +144,13 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.chalk },
   content: { padding: space(4), paddingBottom: space(16), gap: space(3), maxWidth: 640, width: '100%', alignSelf: 'center' },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
-  tabs: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.pill, padding: 4, gap: 4 },
-  tab: { flex: 1, minHeight: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  // Selected is iron, the same as a selected chip; the accent belongs to Bell and links.
-  tabOn: { backgroundColor: color.iron },
-  tabText: { fontWeight: '700', color: color.iron },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   // The screen's main action: iron, like every other Start.
   start: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.iron, borderRadius: radius.card, padding: space(4) },
   startText: { color: color.chalk, fontWeight: '800', fontSize: textSize.body },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.card, borderRadius: radius.row, padding: space(2) },
+  group: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(2), paddingHorizontal: space(3), minHeight: 64 },
+  rowLine: { position: 'absolute', top: 0, left: 72 + space(6), right: 0, height: StyleSheet.hairlineWidth, backgroundColor: color.line },
   thumb: { width: 72, height: 48, borderRadius: radius.input, overflow: 'hidden', backgroundColor: color.raised },
   sheet: { maxHeight: '88%' },
   secondary: { minHeight: 44, justifyContent: 'center' },

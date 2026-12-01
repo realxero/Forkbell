@@ -268,5 +268,6 @@ export const type = {
   heading: { fontSize: textSize.heading, fontWeight: '700' as const, color: color.iron },
   body: { fontSize: textSize.body, color: color.iron },
   small: { fontSize: textSize.small, color: color.ironSoft },
-  label: { fontSize: textSize.label, fontWeight: '700' as const, letterSpacing: 0.6, textTransform: 'uppercase' as const, color: color.ironSoft },
+  /** A small label over a group or a field. Sentence case, like iOS; no shouting capitals. */
+  label: { fontSize: textSize.small, fontWeight: '700' as const, color: color.ironSoft },
 };

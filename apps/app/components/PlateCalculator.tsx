@@ -9,6 +9,7 @@ import { useTrainingSetup } from '../lib/training-setup';
 import { Chip } from './AmountPicker';
 import { ChipRow } from './ChipRow';
 import { color, radius, space, type, textSize, type ColorName } from '../lib/theme';
+import { buttons } from '../lib/buttons';
 
 // Competition plate colours, by kilogram size (lb plates use the nearest kg
 // size). These are the macro plates the whole app is built on, so they come
@@ -208,6 +209,6 @@ const s = StyleSheet.create({
   sleeve: { flex: 1, height: 12, borderRadius: 3, backgroundColor: color.sleeve },
   input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
   link: { color: color.accent, fontWeight: '700' },
-  primary: { backgroundColor: color.accent, borderRadius: radius.row, paddingVertical: space(3), alignItems: 'center' },
-  primaryText: { color: color.onAccent, fontWeight: '700', fontSize: textSize.body },
+  primary: { ...buttons.filled },
+  primaryText: { ...buttons.filledText },
 });

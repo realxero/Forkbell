@@ -300,6 +300,6 @@ const s = StyleSheet.create({
   barSlot: { flex: 1, maxWidth: 28, height: '100%', justifyContent: 'flex-end' },
   // Iron, not a plate colour: this is strength, and blue means protein.
   bar: { backgroundColor: color.iron, borderRadius: 3 },
-  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 52, borderTopWidth: 1, borderTopColor: color.line, paddingTop: space(2) },
-  variation: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 52, borderTopWidth: 1, borderTopColor: color.line, paddingTop: space(2) },
+  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, paddingTop: space(2) },
+  variation: { flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, paddingTop: space(2) },
 });
