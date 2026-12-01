@@ -823,8 +823,9 @@ export default function WorkoutScreen() {
             />
           ))}
 
-          <Pressable onPress={() => setPicker(true)} style={s.addExercise}>
-            <Text style={s.addText}>+ Add exercise</Text>
+          <Pressable onPress={() => setPicker(true)} style={s.addExercise} accessibilityRole="button">
+            <Ionicons name="add" size={20} color={color.iron} />
+            <Text style={s.addText}>Add exercise</Text>
           </Pressable>
           <Pressable onPress={discard} style={{ alignSelf: 'center', padding: space(4) }}>
             <Text style={[s.link, { color: color.over }]}>{w.finishedAt ? 'Delete workout' : 'Discard workout'}</Text>
@@ -990,7 +991,7 @@ function ExerciseCard(props: {
     <View style={[s.card, group && s.grouped, group && group.at > 1 && s.groupedNext]}>
       {group && (
         <View style={s.groupTag} accessibilityLabel={`${group.of > 2 ? 'Circuit' : 'Superset'} ${group.letter}, exercise ${group.at} of ${group.of}. Straight on to the next, rest after the last.`}>
-          <Ionicons name={group.at < group.of ? 'arrow-down' : 'refresh'} size={13} color={color.onAccent} />
+          <Ionicons name={group.at < group.of ? 'arrow-down' : 'refresh'} size={13} color={color.chalk} />
           <Text style={s.groupTagText}>
             {group.of > 2 ? 'Circuit' : 'Superset'} {group.letter} · {group.at} of {group.of}
             {group.at < group.of ? ' · then straight on' : ' · then rest'}
@@ -1226,10 +1227,10 @@ const s = StyleSheet.create({
   error: { ...type.body, color: color.over },
   hint: { ...type.small, color: color.over, textAlign: 'center' },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(1) },
-  grouped: { borderLeftWidth: 4, borderLeftColor: color.accent },
+  grouped: { borderLeftWidth: 4, borderLeftColor: color.iron },
   groupedNext: { marginTop: -space(2), borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  groupTag: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: color.accent, borderRadius: radius.pill, paddingHorizontal: space(2), paddingVertical: 2, marginBottom: space(1) },
-  groupTagText: { color: color.onAccent, fontSize: textSize.label, fontWeight: '800' },
+  groupTag: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: color.iron, borderRadius: radius.pill, paddingHorizontal: space(2), paddingVertical: 2, marginBottom: space(1) },
+  groupTagText: { color: color.chalk, fontSize: textSize.small, fontWeight: '700' },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space(2), marginBottom: space(1) },
   dots: { fontSize: textSize.stat, color: color.ironSoft, paddingHorizontal: space(1), lineHeight: 26 },
   setHead: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingVertical: space(1) },
@@ -1259,8 +1260,8 @@ const s = StyleSheet.create({
   addSetText: { color: color.iron, fontWeight: '700', fontSize: textSize.control },
   footLink: { minHeight: 44, justifyContent: 'center' },
   footIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  addText: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
-  addExercise: { borderWidth: 1, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.card, padding: space(4), alignItems: 'center', backgroundColor: color.card },
+  addText: { color: color.iron, fontWeight: '700', fontSize: textSize.body },
+  addExercise: { flexDirection: 'row', gap: space(2), alignSelf: 'center', alignItems: 'center', backgroundColor: color.card, borderRadius: radius.pill, paddingHorizontal: space(5), minHeight: 48 },
   rest: { position: 'absolute', left: space(3), right: space(3), bottom: space(3), backgroundColor: color.iron, borderRadius: radius.card, padding: space(4), overflow: 'hidden', maxWidth: 616, alignSelf: 'center' },
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color.restFill },
   hr: { color: color.onAccent, fontWeight: '800', backgroundColor: color.over, borderRadius: radius.input, overflow: 'hidden', paddingHorizontal: space(2), paddingVertical: 2 },

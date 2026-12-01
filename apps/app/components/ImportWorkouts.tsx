@@ -116,8 +116,8 @@ export function ImportWorkouts() {
           )}
           {plan.problems.map((x) => <Text key={x} style={type.small}>{x}</Text>)}
           {p.workouts > 0 ? (
-            <Pressable onPress={() => void go()} disabled={Boolean(busy)} style={({ pressed }) => [s.button, { backgroundColor: color.accent }, (pressed || busy) && { opacity: 0.6 }]} accessibilityRole="button">
-              <Text style={[s.buttonText, { color: color.onAccent }]}>Import {p.workouts} workout{p.workouts === 1 ? '' : 's'}</Text>
+            <Pressable onPress={() => void go()} disabled={Boolean(busy)} style={({ pressed }) => [buttons.filled, (pressed || busy) && { opacity: 0.6 }]} accessibilityRole="button">
+              <Text style={buttons.filledText}>Import {p.workouts} workout{p.workouts === 1 ? '' : 's'}</Text>
             </Pressable>
           ) : (
             <Text style={type.small}>Nothing new to import.</Text>

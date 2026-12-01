@@ -383,7 +383,7 @@ const s = StyleSheet.create({
   inputs: { flexDirection: 'row', flexWrap: 'wrap', gap: space(3) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   results: { flexDirection: 'row', flexWrap: 'wrap', gap: space(4), paddingVertical: space(2) },
-  input: { ...type.body, ...type.number, backgroundColor: color.chalk, borderRadius: radius.input, borderWidth: 1, borderColor: color.line, padding: space(3), color: color.iron },
+  input: { ...type.body, ...type.number, backgroundColor: color.raised, borderRadius: radius.row, padding: space(3), color: color.iron },
   table: { gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(2), paddingHorizontal: space(3), borderRadius: radius.input },
   rowOn: { backgroundColor: color.raised },
