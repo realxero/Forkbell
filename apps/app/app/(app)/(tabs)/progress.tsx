@@ -434,7 +434,7 @@ function WorkoutsCard({ streaks, weekly, onChange }: { streaks: Streaks; weekly:
       </Text>
       <View style={s.segments} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {Array.from({ length: goal }, (_, i) => (
-          <View key={i} style={[s.segment, { backgroundColor: i < done ? color.accent : color.track }]} />
+          <View key={i} style={[s.segment, { backgroundColor: i < done ? color.iron : color.track }]} />
         ))}
       </View>
       <View style={s.iconLine}>
@@ -491,16 +491,25 @@ function GoalAndBurnCard({ p, units, signed, onEdit, onUseKcal }: { p: Progress;
         )}
       </View>
       {p.goal.weightKg ? (
-        <Text style={[type.heading, type.number]}>
-          {units.label(p.goal.weightKg)}
-          {p.goal.date ? ` by ${longDate(p.goal.date)}` : ''}
-        </Text>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={s.tile}>
+            <Text style={[type.title, type.number]}>{units.label(p.goal.weightKg)}</Text>
+            <Text style={type.small}>{p.goal.date ? `Goal by ${longDate(p.goal.date)}` : 'Goal'}</Text>
+          </View>
+          {plan && (
+            <>
+              <View style={s.split} />
+              <View style={s.tile}>
+                <Text style={[type.title, type.number]}>{plan.reached ? 'There' : units.label(Math.abs(plan.remainingKg))}</Text>
+                <Text style={type.small}>{plan.reached ? 'You’re at your goal' : 'To go'}</Text>
+              </View>
+            </>
+          )}
+        </View>
       ) : (
         <Text style={type.body}>No weight goal yet. Set one and Forkbell estimates when you’ll get there from your own trend.</Text>
       )}
-      {plan?.reached && <Text style={[type.body, { color: color.iron, fontWeight: '700' }]}>You’re at your goal weight.</Text>}
-      {plan && !plan.reached && <Text style={type.body}>{units.label(Math.abs(plan.remainingKg))} to go.</Text>}
-      {p.goal.weightKg && paceText && <Text style={type.body}>{paceText}</Text>}
+      {p.goal.weightKg && paceText && <Text style={type.small}>{paceText}</Text>}
       {plan?.kcalForDate && <Text style={type.body}>To make {longDate(p.goal.date!)}, eat about {plan.kcalForDate.toLocaleString()} kcal a day.</Text>}
       {plan?.warnings.map((w) => <Text key={w} style={s.warning}>{w}</Text>)}
 
@@ -511,11 +520,12 @@ function GoalAndBurnCard({ p, units, signed, onEdit, onUseKcal }: { p: Progress;
             : 'Forkbell works out what you really burn from your own food logs and weigh-ins, with no formulas or guesses. It already includes your usual activity.'}
         </TitleWithInfo>
         {p.energy.kcal !== null ? (
-          <Text style={type.body}>
-            About <Text style={[type.number, { fontWeight: '800' }]}>{p.energy.kcal.toLocaleString()} kcal</Text> a day, from {p.energy.loggedDays} days of logging (confidence {p.energy.confidence}).
-          </Text>
+          <View style={{ gap: 2 }}>
+            <Text style={[type.title, type.number]}>{p.energy.kcal.toLocaleString()}<Text style={type.small}> kcal a day</Text></Text>
+            <Text style={type.small}>From {p.energy.loggedDays} days of logging, {p.energy.confidence} confidence</Text>
+          </View>
         ) : (
-          <Text style={type.body}>
+          <Text style={type.small}>
             Not enough data yet. {p.energy.needs} Then Forkbell works out what you really burn from your own numbers, no formulas or guesses.
           </Text>
         )}
@@ -627,7 +637,7 @@ function ThisMonthCard({ list, recap, unit }: { list: Milestone[]; recap: Return
       </View>
       <TimelineSheet visible={timeline} reached={reached} next={list.filter((m) => !m.reached)} onClose={() => setTimeline(false)} />
       {recap && <RecapTable r={recap} unit={unit} />}
-      {reached.length > 0 && <Text style={[type.label, recap && s.divided]}>Milestones</Text>}
+      {reached.length > 0 && <Text style={[s.sub, recap && s.divided]}>Milestones</Text>}
       {reached.slice(0, 4).map((m) => (
         <View key={m.key} style={s.milestone}>
           <Ionicons name="checkmark-circle" size={20} color={color.iron} accessibilityLabel="Reached" />
@@ -640,7 +650,7 @@ function ThisMonthCard({ list, recap, unit }: { list: Milestone[]; recap: Return
           </View>
         </View>
       ))}
-      {next.length > 0 && <Text style={[type.label, { marginTop: space(2) }]}>Next up</Text>}
+      {next.length > 0 && <Text style={[s.sub, { marginTop: space(2) }]}>Next up</Text>}
       {next.map((m) => (
         <View key={m.key} style={s.milestone}>
           <Ionicons name="ellipse-outline" size={20} color={color.ironSoft} accessibilityLabel="Not yet" />
@@ -677,7 +687,7 @@ function TimelineSheet({ visible, reached, next, onClose }: { visible: boolean; 
               </View>
             </View>
           ))}
-          {next.length > 0 && <Text style={[type.label, { marginTop: space(3), marginBottom: space(2) }]}>Ahead</Text>}
+          {next.length > 0 && <Text style={[s.sub, { marginTop: space(3), marginBottom: space(2) }]}>Ahead</Text>}
           {next.slice(0, 8).map((m) => (
             <View key={m.key} style={[s.milestone, { paddingVertical: 4 }]}>
               <Ionicons name="ellipse-outline" size={18} color={color.ironSoft} accessibilityLabel="Not yet" />
@@ -751,9 +761,12 @@ function MeasurementsCard({ p, units, onSave }: { p: Progress; units: Units; onS
         const isOpen = open === m.kind;
         const summary = (
           <View style={{ flex: 1 }}>
-            <Text style={type.body}>{cap(m.kind)}</Text>
+            <View style={s.row}>
+              <Text style={[type.body, { flex: 1 }]}>{cap(m.kind)}</Text>
+              {m.latest && <Text style={[type.body, type.number, { fontWeight: '700' }]}>{show(m, m.latest.value)} <Text style={type.small}>{shown(m)}</Text></Text>}
+            </View>
             <Text style={[type.small, type.number]}>
-              {m.latest ? `${show(m, m.latest.value)} ${shown(m)} · ${longDate(m.latest.date)}` : 'Not measured yet'}
+              {m.latest ? longDate(m.latest.date) : 'Not measured yet'}
               {m.first && m.latest ? ` · ${m.latest.value - m.first.value > 0 ? '+' : '−'}${show(m, Math.abs(m.latest.value - m.first.value))} since ${longDate(m.first.date)}` : ''}
             </Text>
             {(m.history?.length ?? 0) > 1 && <Sparkline values={m.history!.map((x) => Number(show(m, x.value)))} label={`${cap(m.kind)} in ${shown(m)}`} />}
@@ -761,6 +774,7 @@ function MeasurementsCard({ p, units, onSave }: { p: Progress; units: Units; onS
         );
         return (
           <View key={m.kind} style={{ gap: space(2) }}>
+            {list[0] !== m && <View style={s.rowLine} />}
             {viewing ? (
               <View style={s.row}>{summary}</View>
             ) : (
@@ -800,8 +814,9 @@ function MeasurementsCard({ p, units, onSave }: { p: Progress; units: Units; onS
         );
       })}
       {!viewing && !adding && (
-        <Pressable onPress={() => { setAdding(true); setOpen(null); setTried(false); setFailed(null); }} hitSlop={8} style={s.linkHit}>
-          <Text style={s.link}>+ Track something else</Text>
+        <Pressable onPress={() => { setAdding(true); setOpen(null); setTried(false); setFailed(null); }} style={s.addPill}>
+          <Ionicons name="add" size={18} color={color.iron} />
+          <Text style={s.addPillText}>Track something else</Text>
         </Pressable>
       )}
       {!viewing && adding && (
@@ -867,6 +882,10 @@ const s = StyleSheet.create({
   iconLine: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   milestone: { flexDirection: 'row', alignItems: 'center', gap: space(2), paddingVertical: space(1) },
   measureRow: { minHeight: 44 },
+  rowLine: { height: StyleSheet.hairlineWidth, backgroundColor: color.line },
+  sub: { fontSize: textSize.small, fontWeight: '700', color: color.iron },
+  addPill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: space(4), borderRadius: radius.pill, backgroundColor: color.raised },
+  addPillText: { color: color.iron, fontWeight: '700', fontSize: textSize.control },
   addBox: { gap: space(2), backgroundColor: color.raised, borderRadius: radius.row, padding: space(3) },
 });
 
@@ -880,8 +899,8 @@ function Sparkline({ values, label }: { values: number[]; label: string }) {
   const pts = values.map((v, i) => `${((i / (values.length - 1)) * (W - 4) + 2).toFixed(1)},${(H - 2 - ((v - lo) / span) * (H - 4)).toFixed(1)}`).join(' ');
   return (
     <Svg width={W} height={H} style={{ marginTop: 4 }} accessibilityLabel={`${label}: from ${values[0]} to ${values.at(-1)}`}>
-      <Polyline points={pts} fill="none" stroke={color.accent} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <Circle cx={W - 2} cy={Number(pts.split(' ').at(-1)!.split(',')[1])} r={2.5} fill={color.accent} />
+      <Polyline points={pts} fill="none" stroke={color.iron} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <Circle cx={W - 2} cy={Number(pts.split(' ').at(-1)!.split(',')[1])} r={2.5} fill={color.iron} />
     </Svg>
   );
 }

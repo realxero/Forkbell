@@ -1,7 +1,7 @@
 // Charts for the Progress tab, drawn with SVG so they look the same on phones
 // and on the web, and follow light and dark mode.
 import { useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, Text, View, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from './Tap';
 import { api } from '../lib/api';
@@ -123,14 +123,15 @@ export function CalorieBars({ days, today }: { days: DayTotals[]; today: string 
 
   return (
     <View style={{ gap: space(3) }}>
-      <View style={{ flexDirection: 'row', gap: space(3) }}>
-        <View style={{ flex: 1, backgroundColor: color.raised, borderRadius: radius.row, padding: space(3) }}>
-          <Text style={type.label}>Daily average</Text>
+      <View style={{ flexDirection: 'row' }}>
+        <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.title, type.number]}>{avg ? avg.toLocaleString() : '–'}<Text style={type.small}> kcal</Text></Text>
+          <Text style={type.small}>Daily average</Text>
         </View>
-        <View style={{ flex: 1, backgroundColor: color.raised, borderRadius: radius.row, padding: space(3) }}>
-          <Text style={type.label}>On target</Text>
+        <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: color.line, marginHorizontal: space(3) }} />
+        <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.title, type.number]}>{logged.length ? `${onTarget} of ${logged.length}` : '–'}<Text style={type.small}> days</Text></Text>
+          <Text style={type.small}>On target</Text>
         </View>
       </View>
       <View
@@ -163,7 +164,7 @@ export function CalorieBars({ days, today }: { days: DayTotals[]; today: string 
                       width={bw * 0.6}
                       height={Math.max(3, y(0) - y(d.kcal))}
                       rx={Math.min(5, bw * 0.25)}
-                      fill={over(d) ? color.over : color.accent}
+                      fill={over(d) ? color.over : color.iron}
                       opacity={isSel ? 1 : isToday ? 0.55 : 0.8}
                     />
                   ) : (
@@ -187,7 +188,7 @@ export function CalorieBars({ days, today }: { days: DayTotals[]; today: string 
         )}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space(4) }}>
-        <Text style={type.small}><Text style={{ color: color.accent }}>■</Text> within goal</Text>
+        <Text style={type.small}><Text style={{ color: color.iron }}>■</Text> within goal</Text>
         <Text style={type.small}><Text style={{ color: color.over }}>■</Text> over goal</Text>
         <Text style={type.small}><Text style={{ color: color.ironSoft }}>┄</Text> goal</Text>
         <Text style={type.small}>Tap a day for its total</Text>
