@@ -36,6 +36,13 @@ function dayName(date: string) {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
+/** About how long a session takes: each set plus its rest. */
+// ponytail: 40 s a set plus the rest; timed and cardio work counts the same.
+function aboutMinutes(r: Program['routines'][number]) {
+  const secs = r.exercises.reduce((t, x) => t + x.sets * (40 + x.restSeconds), 0);
+  return Math.max(5, Math.round(secs / 60 / 5) * 5);
+}
+
 type Starting = 'routine' | 'empty' | 'generate' | null;
 
 export default function Train() {
@@ -157,12 +164,19 @@ export default function Train() {
           </Pressable>
         ) : program && next ? (
           <View style={s.card}>
-            <Pressable onPress={() => router.push('/programs')} hitSlop={8} style={s.programLink} accessibilityLabel={`${program.name}. Programs`}>
-              <Text style={[type.small, { color: color.accent, fontWeight: '700' }]}>{program.name}{program.fromCoach ? ' · from your coach' : ''}</Text>
-              <Ionicons name="chevron-forward" size={14} color={color.accent} />
-            </Pressable>
-            <Text style={type.title}>{pick ? next.name : plannedToday && !planRest ? `Today: ${next.name}` : `Next up: ${next.name}`}</Text>
+            <View style={{ gap: 2 }}>
+              <Text style={type.small}>{pick ? 'Picked' : plannedToday && !planRest ? 'Today' : 'Next up'}</Text>
+              <Text style={s.heroName} numberOfLines={2}>{next.name}</Text>
+              <Text style={[type.small, type.number]}>
+                {next.exercises.length} {next.exercises.length === 1 ? 'exercise' : 'exercises'} · {next.exercises.reduce((t, x) => t + x.sets, 0)} sets · about {aboutMinutes(next)} min
+              </Text>
+              <Pressable onPress={() => router.push('/programs')} style={s.programLink} accessibilityRole="link" accessibilityLabel={`${program.name}. Programs`}>
+                <Text style={[type.small, { color: color.accent, fontWeight: '700' }]}>{program.name}{program.fromCoach ? ' · from your coach' : ''}</Text>
+                <Ionicons name="chevron-forward" size={14} color={color.accent} />
+              </Pressable>
+            </View>
             {planRest && !pick && <Text style={type.small}>You planned today as a rest day. You can still train.</Text>}
+            <View style={s.rule} />
             <RoutinePreview routine={next} onChanged={viewing || program.fromCoach ? undefined : () => void load()} />
             {program.routines.length > 1 && (
               <View style={s.chips}>
@@ -194,33 +208,6 @@ export default function Train() {
           </View>
         ) : null}
 
-        {history && (
-          <View style={s.tools}>
-            {!open && !viewing && (
-              <Pressable onPress={() => start('empty')} disabled={busy} style={[s.tool, busy && { opacity: 0.5 }]} accessibilityLabel="Start an empty workout" accessibilityState={{ busy: starting === 'empty', disabled: busy }}>
-                <Ionicons name="add-circle-outline" size={22} color={color.iron} />
-                <Text style={s.toolText}>{starting === 'empty' ? 'Starting…' : 'Empty workout'}</Text>
-              </Pressable>
-            )}
-            {!open && !viewing && (
-              <Pressable onPress={() => start('generate')} disabled={busy} style={[s.tool, busy && { opacity: 0.5 }]} accessibilityLabel="Start a workout picked for you, for your most rested muscles" accessibilityState={{ busy: starting === 'generate', disabled: busy }}>
-                <Ionicons name="shuffle-outline" size={22} color={color.iron} />
-                <Text style={s.toolText}>{starting === 'generate' ? 'Starting…' : 'Pick for me'}</Text>
-              </Pressable>
-            )}
-            <Pressable onPress={() => setPlates(true)} style={s.tool} accessibilityLabel="Plate calculator">
-              <Ionicons name="barbell-outline" size={22} color={color.iron} />
-              <Text style={s.toolText}>Plates</Text>
-            </Pressable>
-            {!viewing && <Pressable onPress={() => setLogPast(true)} style={s.tool} accessibilityLabel="Log a past workout">
-              <Ionicons name="time-outline" size={22} color={color.iron} />
-              <Text style={s.toolText}>Log past</Text>
-            </Pressable>}
-          </View>
-        )}
-        {startProblem('empty', () => start('empty'))}
-        {startProblem('generate', () => start('generate'))}
-
         {/* Built from the signed-in person's own training days, so only for your own week. */}
         {!viewing && (
           <YourWeek
@@ -231,28 +218,67 @@ export default function Train() {
             onStart={viewing ? undefined : (id) => void start('routine', id)}
           />
         )}
+        {history && (
+          <View style={s.tools}>
+            {!open && !viewing && (
+              <Pressable onPress={() => start('empty')} disabled={busy} style={[s.tool, busy && { opacity: 0.5 }]} accessibilityLabel="Start an empty workout" accessibilityState={{ busy: starting === 'empty', disabled: busy }}>
+                <View style={s.toolIcon}><Ionicons name="add" size={22} color={color.iron} /></View>
+                <Text style={s.toolText}>{starting === 'empty' ? 'Starting…' : 'Empty workout'}</Text>
+              </Pressable>
+            )}
+            {!open && !viewing && (
+              <Pressable onPress={() => start('generate')} disabled={busy} style={[s.tool, busy && { opacity: 0.5 }]} accessibilityLabel="Start a workout picked for you, for your most rested muscles" accessibilityState={{ busy: starting === 'generate', disabled: busy }}>
+                <View style={s.toolIcon}><Ionicons name="shuffle" size={20} color={color.iron} /></View>
+                <Text style={s.toolText}>{starting === 'generate' ? 'Starting…' : 'Pick for me'}</Text>
+              </Pressable>
+            )}
+            <Pressable onPress={() => setPlates(true)} style={s.tool} accessibilityLabel="Plate calculator">
+              <View style={s.toolIcon}><Ionicons name="barbell-outline" size={20} color={color.iron} /></View>
+              <Text style={s.toolText}>Plates</Text>
+            </Pressable>
+            {!viewing && <Pressable onPress={() => setLogPast(true)} style={s.tool} accessibilityLabel="Log a past workout">
+              <View style={s.toolIcon}><Ionicons name="time-outline" size={20} color={color.iron} /></View>
+              <Text style={s.toolText}>Log past</Text>
+            </Pressable>}
+          </View>
+        )}
+        {startProblem('empty', () => start('empty'))}
+        {startProblem('generate', () => start('generate'))}
+
         <TrainingCheckInCard />
         <TrainReadiness />
 
         {history && history.length > 0 && <Text style={s.section} accessibilityRole="header">History</Text>}
-        {history?.map((w) => (
-          <Pressable
-            key={w.id}
-            onPress={() => router.push({ pathname: '/workout', params: { id: w.id } })}
-            style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}
-            accessibilityRole="button"
-            accessibilityHint="Opens the workout to change its sets, day or time"
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={type.body}>{w.name}</Text>
-              <Text style={[type.small, type.number]}>
-                {dayName(w.date)} · {w.sets} {w.sets === 1 ? 'set' : 'sets'}{w.volumeKg ? ` · ${units.label(w.volumeKg)}` : ''}
-                {w.finishedAt ? ` · ${formatDuration((instant(w.finishedAt) - instant(w.startedAt)) / 1000)}` : ''}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
-          </Pressable>
-        ))}
+        {history && history.length > 0 && (
+          <View style={s.list}>
+            {history.map((w, i) => {
+              const d = new Date(`${w.date}T12:00:00`);
+              return (
+                <Pressable
+                  key={w.id}
+                  onPress={() => router.push({ pathname: '/workout', params: { id: w.id } })}
+                  style={({ pressed }) => [s.item, i > 0 && s.itemSep, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${w.name}, ${dayName(w.date)}`}
+                  accessibilityHint="Opens the workout to change its sets, day or time"
+                >
+                  <View style={s.date}>
+                    <Text style={[type.label, { fontSize: textSize.caption }]}>{d.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
+                    <Text style={[s.dateNum, type.number]}>{d.getDate()}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[type.body, { fontWeight: '600' }]} numberOfLines={1}>{w.name}</Text>
+                    <Text style={[type.small, type.number]} numberOfLines={1}>
+                      {w.sets} {w.sets === 1 ? 'set' : 'sets'}{w.volumeKg ? ` · ${units.label(w.volumeKg)}` : ''}
+                      {w.finishedAt ? ` · ${formatDuration((instant(w.finishedAt) - instant(w.startedAt)) / 1000)}` : ''}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={color.ironSoft} />
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         {history && more && (
           <Pressable onPress={() => setLimit((n) => n + PAGE)} style={s.more}>
             <Text style={s.link}>Show more</Text>
@@ -268,24 +294,31 @@ export default function Train() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.chalk },
-  content: { padding: space(4), paddingBottom: QUICK_BELL_ROOM, gap: space(3), maxWidth: 640, width: '100%', alignSelf: 'center' },
+  content: { padding: space(4), paddingBottom: QUICK_BELL_ROOM, gap: space(4), maxWidth: 640, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headLink: { minHeight: 44, justifyContent: 'center' },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.control },
   problem: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.dangerBg, borderRadius: radius.card, padding: space(4) },
   retry: { ...buttons.small, minHeight: 44 },
-  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
+  card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) },
+  heroName: { fontSize: textSize.large, fontWeight: '800', letterSpacing: -1, color: color.iron },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: color.line },
   live: { backgroundColor: color.iron },
   resume: { flexDirection: 'row', alignItems: 'center', gap: space(1), marginTop: space(2) },
-  programLink: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
+  programLink: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 44 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   button: { ...buttons.filled, marginTop: space(2) },
   buttonText: { ...buttons.filledText },
-  tools: { flexDirection: 'row', gap: space(2) },
-  tool: { ...buttons.quiet, flex: 1, gap: space(1), paddingVertical: space(3), paddingHorizontal: space(2) },
+  tools: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.card, paddingVertical: space(3) },
+  tool: { flex: 1, alignItems: 'center', gap: space(1), minHeight: 44, paddingHorizontal: space(1) },
+  toolIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   // Centred line by line: "Empty workout" wraps onto two lines on a phone.
-  toolText: { ...buttons.quietText, fontSize: textSize.control, textAlign: 'center' },
-  section: { ...type.label, marginTop: space(3) },
-  item: { flexDirection: 'row', alignItems: 'center', backgroundColor: color.card, borderRadius: radius.row, padding: space(3), gap: space(2), minHeight: 44 },
+  toolText: { fontSize: textSize.small, fontWeight: '600', color: color.iron, textAlign: 'center' },
+  section: { ...type.heading, marginTop: space(3) },
+  list: { backgroundColor: color.card, borderRadius: radius.card, overflow: 'hidden' },
+  item: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space(4), paddingVertical: space(3), gap: space(3), minHeight: 60 },
+  itemSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  date: { width: 36, alignItems: 'center' },
+  dateNum: { fontSize: textSize.title, fontWeight: '800', color: color.iron },
   more: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: space(3) },
 });
