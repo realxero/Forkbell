@@ -114,3 +114,10 @@ test('Bell’s mood follows the conversation', async () => {
   assert.equal(bellMood({ reply: 'You have 40 g of protein left.' }), 'happy');
   assert.equal(bellMood({ userText: 'what should I eat after training?' }), 'happy');
 });
+
+test('a latte with oat milk is not flagged for a milk allergy, a plain latte is', async () => {
+  const { checkFood, defaultPreferences } = await import('./index.ts');
+  const prefs = { ...defaultPreferences(), allergies: ['milk' as const] };
+  assert.deepEqual(checkFood('Venti Caramel Brulée Latte with Oatmilk Starbucks', prefs).reasons, []);
+  assert.deepEqual(checkFood('Caffe Latte', prefs).reasons, ['may contain milk']);
+});

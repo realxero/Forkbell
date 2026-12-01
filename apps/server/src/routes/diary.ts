@@ -43,7 +43,7 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
         .select({ entry: diaryEntries, food: foods })
         .from(diaryEntries)
         .innerJoin(foods, eq(foods.id, diaryEntries.foodId))
-        .where(sql`${diaryEntries.date} between ${from.data}::date and ${to.data}::date`),
+        .where(sql`${diaryEntries.date} between ${from.data}::date and ${to.data}::date and not ${diaryEntries.planned}`),
     );
     const finished = await asUser(c.get('profileId'), (tx) =>
       tx.select({ date: dayStatus.date }).from(dayStatus).where(sql`${dayStatus.date} between ${from.data}::date and ${to.data}::date`),
@@ -77,8 +77,8 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
     // Row-level security limits the source rows to yours; user_id defaults to you.
     const copied = await asUser(c.get('profileId'), (tx) =>
       tx.execute(sql`
-        insert into diary_entries (date, meal, food_id, grams, amount, unit, name)
-        select ${to}::date, coalesce(${toMeal ?? null}::text, meal), food_id, grams, amount, unit, name
+        insert into diary_entries (date, meal, food_id, grams, amount, unit, name, planned)
+        select ${to}::date, coalesce(${toMeal ?? null}::text, meal), food_id, grams, amount, unit, name, planned
         from diary_entries
         where date = ${from}::date and (${meal ?? null}::text is null or meal = ${meal ?? null}::text)
         order by created_at
@@ -109,7 +109,7 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
     const rows = await asUser(c.get('profileId'), (tx) =>
       tx.execute<{ date: string; meal: string; at: string }>(sql`
         select date::text as date, meal, min(created_at) as at from diary_entries
-        where date >= current_date - 28 and created_at is not null
+        where date >= current_date - 28 and created_at is not null and not planned
         group by date, meal`),
     );
     const finished = await asUser(c.get('profileId'), (tx) =>
@@ -134,10 +134,13 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
         .orderBy(asc(diaryEntries.createdAt));
       const [me] = await tx.select().from(users).where(eq(users.id, c.get('profileId'))).limit(1);
       const [finished] = await tx.select({ date: dayStatus.date }).from(dayStatus).where(eq(dayStatus.date, date.data)).limit(1);
-      const entries: DiaryEntry[] = rows.map(({ entry, food }) => toEntry(entry, food));
+      const all: DiaryEntry[] = rows.map(({ entry, food }) => toEntry(entry, food));
+      // Planned food comes back apart, so nothing that adds up entries can count it.
+      const entries = all.filter((e) => !e.planned);
       return {
         date: date.data,
         entries,
+        planned: all.filter((e) => e.planned),
         totals: sumEntries(entries),
         // A day more than a day back shows the goals it was logged against; today, the current ones.
         goals: (date.data < addDays(new Date().toISOString().slice(0, 10), -1) ? (await tx.select({ goals: dayGoals.goals }).from(dayGoals).where(eq(dayGoals.date, date.data)).limit(1))[0]?.goals : null) ?? goalsFor(date.data, me),
@@ -166,7 +169,7 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
         if (!food) return null; // not yours and not built in: RLS hides it
         const [row] = await tx
           .insert(diaryEntries)
-          .values({ ...(input.id ? { id: input.id } : {}), userId, date: input.date, meal: input.meal, grams: input.grams, foodId: food.id, amount: input.amount ?? null, unit: input.unit ?? null, name: input.name ?? null })
+          .values({ ...(input.id ? { id: input.id } : {}), userId, date: input.date, meal: input.meal, grams: input.grams, foodId: food.id, amount: input.amount ?? null, unit: input.unit ?? null, name: input.name ?? null, planned: input.planned ?? false })
           .returning();
         // Remember the goals this day is being logged against.
         const [owner] = await tx.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -194,7 +197,7 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
         if (!f) return []; // not theirs and not built in
       }
       // A new amount in grams without a new "how it was said" drops the old wording.
-      const change = { ...parsed.data, ...(parsed.data.grams !== undefined && parsed.data.amount === undefined ? { amount: null, unit: null } : {}), ...(parsed.data.name === '' ? { name: null } : {}) };
+      const change = { ...parsed.data, ...(parsed.data.grams !== undefined && parsed.data.amount === undefined ? { amount: null, unit: null } : {}), ...(parsed.data.name === '' ? { name: null } : {}), ...(parsed.data.planned === false ? { createdAt: new Date() } : {}) };
       return tx.update(diaryEntries).set(change).where(and(eq(diaryEntries.id, c.req.param('id')), eq(diaryEntries.userId, c.get('profileId')))).returning({ id: diaryEntries.id });
     });
     return updated.length ? c.json({ ok: true }) : c.json({ error: 'That entry was not found.' }, 404);
@@ -212,5 +215,5 @@ export function diaryRoutes({ asUser }: ReturnType<typeof connect>) {
 
 /** A diary row and its food, as the app sees it. */
 function toEntry(entry: typeof diaryEntries.$inferSelect, food: Parameters<typeof toFood>[0]): DiaryEntry {
-  return { id: entry.id, date: entry.date, meal: entry.meal, grams: entry.grams, food: toFood(food), amount: entry.amount ?? null, unit: entry.unit ?? null, name: entry.name ?? null, loggedAt: entry.createdAt?.toISOString() ?? null };
+  return { id: entry.id, date: entry.date, meal: entry.meal, grams: entry.grams, food: toFood(food), amount: entry.amount ?? null, unit: entry.unit ?? null, name: entry.name ?? null, loggedAt: entry.createdAt?.toISOString() ?? null, ...(entry.planned ? { planned: true } : {}) };
 }

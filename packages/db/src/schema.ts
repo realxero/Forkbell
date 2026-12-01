@@ -43,6 +43,8 @@ export const foods = pgTable('foods', {
   servingLabel: text('serving_label'),
   barcode: text('barcode'),
   portions: jsonb('portions').$type<{ label: string; grams: number }[]>(),
+  /** where Bell's numbers came from (see FoodOrigin) */
+  origin: text('origin', { enum: ['estimate', 'web', 'database', 'label', 'stated'] }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 });
 
@@ -59,6 +61,8 @@ export const diaryEntries = pgTable('diary_entries', {
   /** this entry's own name, instead of the food's */
   name: text('name'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  /** planned, not eaten yet: counts toward nothing until marked eaten */
+  planned: boolean('planned').notNull().default(false),
 });
 
 /** A row means that day's food log is finished. */

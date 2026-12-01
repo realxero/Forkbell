@@ -1,4 +1,5 @@
 import { mealNow, shownMeals } from '../../../lib/meals';
+import { OriginTag } from '../../../components/OriginTag';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '../../../components/Tap';
@@ -10,7 +11,7 @@ import { useAuth } from '../../../lib/auth';
 import { canLogFood, useViewing } from '../../../lib/profile';
 import { cachedGet, readCache, writeCache } from '../../../lib/sync';
 import { api, del, put } from '../../../lib/api';
-import { copyDay, logItems, setDayFinished } from '../../../lib/actions';
+import { copyDay, eatEntry, logItems, setDayFinished } from '../../../lib/actions';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Ring, ringScale } from '../../../components/Ring';
@@ -394,9 +395,12 @@ export default function Diary() {
                           )}
                           <View style={{ flex: 1 }}>
                             <Text style={type.body} numberOfLines={1}>{entryName(e)}</Text>
-                            <Text style={type.small} numberOfLines={1}>
-                              {e.food.brand ? `${e.food.brand} · ` : ''}{entryAmountText(e, me?.weightUnit ?? 'lb')} · {n.protein} g protein
-                            </Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                              {e.food.origin && <OriginTag origin={e.food.origin} short />}
+                              <Text style={[type.small, { flexShrink: 1 }]} numberOfLines={1}>
+                                {e.food.brand ? `${e.food.brand} · ` : ''}{entryAmountText(e, me?.weightUnit ?? 'lb')} · {n.protein} g protein
+                              </Text>
+                            </View>
                             {flags.length > 0 && (
                               <View style={s.flagRow}>
                                 <Ionicons name="warning-outline" size={13} color={color.warnText} />
@@ -406,6 +410,39 @@ export default function Diary() {
                           </View>
                           <Text style={[type.body, type.number, { fontWeight: '700' }]}>{n.kcal}</Text>
                         </Pressable>
+                      </SwipeRow>
+                    );
+                  })}
+                  {(day.planned ?? []).filter((e) => e.meal === meal).map((e) => {
+                    // Planned, not eaten: greyed out and left out of every total until tapped.
+                    const n = forAmount(e.food.per100, e.grams);
+                    return (
+                      <SwipeRow key={e.id} right={canWrite ? { label: 'Remove', icon: 'trash-outline', tint: color.over, run: () => void removeWithUndo(e, load) } : undefined}>
+                        <View style={s.entry}>
+                          <Pressable
+                            disabled={!canWrite}
+                            onPress={() => void eatEntry(e).then(load)}
+                            style={s.eatTap}
+                            accessibilityRole="button"
+                            accessibilityLabel={`I ate ${entryName(e)}`}
+                            accessibilityHint="Counts it toward today"
+                          >
+                            <View style={s.eatCircle} />
+                          </Pressable>
+                          <Pressable
+                            disabled={!canWrite}
+                            onPress={() => router.push({ pathname: '/edit', params: { id: e.id } })}
+                            style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(3), opacity: pressed ? 0.35 : 0.5 }]}
+                            accessibilityLabel={`${entryName(e)}, planned, ${n.kcal} calories`}
+                            accessibilityHint="Tap to change it"
+                          >
+                            <View style={{ flex: 1 }}>
+                              <Text style={type.body} numberOfLines={1}>{entryName(e)}</Text>
+                              <Text style={type.small} numberOfLines={1}>Planned · {entryAmountText(e, me?.weightUnit ?? 'lb')}</Text>
+                            </View>
+                            <Text style={[type.body, type.number]}>{n.kcal}</Text>
+                          </Pressable>
+                        </View>
                       </SwipeRow>
                     );
                   })}
@@ -531,6 +568,8 @@ const s = StyleSheet.create({
   addRound: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: color.iron, alignItems: 'center', justifyContent: 'center' },
   entry: { flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(2), borderTopWidth: 1, borderTopColor: color.line },
   check: { width: 38, height: 38, borderRadius: radius.pill, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  eatTap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -3 },
+  eatCircle: { width: 26, height: 26, borderRadius: radius.pill, borderWidth: 2, borderStyle: 'dashed', borderColor: color.ironSoft },
   checkOn: { backgroundColor: color.accent, borderColor: color.accent },
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   flag: { flex: 1, fontSize: textSize.label, color: color.warnText, fontWeight: '600' },

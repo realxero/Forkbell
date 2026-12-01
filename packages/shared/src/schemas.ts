@@ -1,6 +1,6 @@
 import { microsSchema } from './micros.ts';
 import { z } from 'zod';
-import { MEALS } from './types.ts';
+import { FOOD_ORIGINS, MEALS } from './types.ts';
 
 export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 
@@ -29,6 +29,7 @@ export const foodInputSchema = z.object({
   servingLabel: z.string().max(100).nullish(),
   barcode: z.string().regex(/^\d{6,14}$/, 'A barcode is 6 to 14 digits.').nullish(),
   portions: z.array(z.object({ label: z.string().trim().min(1).max(60), grams: z.number().positive().max(5000) })).max(20).nullish(),
+  origin: z.enum(FOOD_ORIGINS).nullish(),
 });
 
 export const addEntrySchema = z
@@ -45,6 +46,8 @@ export const addEntrySchema = z
     amount: z.number().positive().max(100000).nullish(),
     unit: z.string().trim().min(1).max(64).nullish(),
     name: z.string().trim().min(1).max(120).nullish(),
+    /** planned, not eaten yet */
+    planned: z.boolean().optional(),
   })
   .refine((v) => Boolean(v.foodId) !== Boolean(v.food), 'Send either foodId or food');
 
@@ -67,6 +70,8 @@ export const updateEntrySchema = z
     unit: z.string().trim().min(1).max(64).nullish(),
     /** rename just this entry; null goes back to the food's name */
     name: z.string().trim().max(120).nullish(),
+    /** false: you ate it */
+    planned: z.boolean().optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to change.');
 

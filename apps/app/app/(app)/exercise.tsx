@@ -24,6 +24,8 @@ type Detail = {
   /** from servers before 0.12 these are missing */
   variations?: Variation[];
   progressIdeas?: ProgressIdea[];
+  /** a cautious first weight, when you've never logged this lift */
+  starting?: { weightKg: number; basis: string; note: string } | null;
 };
 
 const LABEL: Record<PersonalRecord['kind'], string> = {
@@ -103,7 +105,15 @@ export default function ExerciseDetail() {
                 ))}
               </View>
             ) : (
-              <Text style={type.body}>No finished sets yet. Your records show up here after your first session.</Text>
+              <View style={{ gap: space(1) }}>
+                {d.starting && (
+                  <>
+                    <Text style={[type.body, { fontWeight: '700' }]}>Start around {units.label(d.starting.weightKg)} for sets of 10</Text>
+                    <Text style={type.small}>{d.starting.note}</Text>
+                  </>
+                )}
+                <Text style={type.body}>No finished sets yet. Your records show up here after your first session.</Text>
+              </View>
             )}
 
             {d.trend.length >= 2 && (

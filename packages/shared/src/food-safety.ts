@@ -129,7 +129,7 @@ export const defaultPreferences = (): Preferences => preferencesSchema.parse({})
 const ALLERGEN_WORDS: Record<Allergen, { words: string[]; not?: string[] }> = {
   milk: {
     words: ['milk', 'cheese', 'cheddar', 'mozzarella', 'parmesan', 'ricotta', 'feta', 'brie', 'butter', 'cream', 'yogurt', 'yoghurt', 'whey', 'casein', 'ghee', 'latte', 'custard', 'pudding', 'ice cream', 'milkshake', 'queso', 'alfredo'],
-    not: ['peanut butter', 'almond butter', 'cashew butter', 'nut butter', 'apple butter', 'cocoa butter', 'coconut milk', 'almond milk', 'oat milk', 'soy milk', 'rice milk', 'coconut cream', 'cream of tartar'],
+    not: ['peanut butter', 'almond butter', 'cashew butter', 'nut butter', 'apple butter', 'cocoa butter', 'coconut milk', 'almond milk', 'oat milk', 'soy milk', 'rice milk', 'oatmilk', 'almondmilk', 'soymilk', 'coconutmilk', 'plant milk', 'pea milk', 'cashew milk', 'coconut cream', 'cream of tartar'],
   },
   egg: { words: ['egg', 'omelet', 'omelette', 'mayonnaise', 'mayo', 'meringue', 'quiche', 'frittata', 'custard', 'aioli'], not: ['eggplant'] },
   peanut: { words: ['peanut', 'satay', 'groundnut'] },
@@ -193,7 +193,9 @@ export function checkFood(text: string, prefs: Preferences): SafetyCheck {
   for (const a of prefs.allergies) {
     const def = ALLERGEN_WORDS[a];
     const n = strip(name, def.not);
-    if (def.words.some((w) => has(n, w))) reasons.push(`may contain ${a}`);
+    // "Latte with oat milk": the drink word is about the milk they named, not dairy.
+    const words = a === 'milk' && n !== name ? def.words.filter((w) => w !== 'latte') : def.words;
+    if (words.some((w) => has(n, w))) reasons.push(`may contain ${a}`);
   }
   for (const a of prefs.avoid) if (has(name, a)) reasons.push(`on your avoid list: ${a}`);
   const meatName = strip(name, NOT_MEAT);

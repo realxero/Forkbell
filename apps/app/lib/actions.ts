@@ -46,28 +46,32 @@ const withEntries = (day: DiaryDay, entries: DiaryEntry[]): DiaryDay => ({ ...da
 
 /** Log a food. Works offline; a database search hit is saved to your foods by the server when it arrives. */
 /** amount and unit: how it was said (1 serving, 4 oz); grams is what the numbers use. */
-export async function addEntry(input: { date: string; meal: Meal; grams: number; food: Food | FoodCandidate; amount?: number | null; unit?: string | null; name?: string | null }) {
+export async function addEntry(input: { date: string; meal: Meal; grams: number; food: Food | FoodCandidate; amount?: number | null; unit?: string | null; name?: string | null; /** planned, not eaten yet */ planned?: boolean }) {
   const id = newId();
   const food: Food = 'id' in input.food ? input.food : { ...input.food, id: `pending-${id}` };
   updateCache<DiaryDay>(`/api/diary/${input.date}`, (day) => {
     const d = day ?? emptyDay(input.date);
-    return withEntries(d, [...d.entries, { id, date: input.date, meal: input.meal, grams: input.grams, food, amount: input.amount ?? null, unit: input.unit ?? null, name: input.name ?? null }]);
+    const entry: DiaryEntry = { id, date: input.date, meal: input.meal, grams: input.grams, food, amount: input.amount ?? null, unit: input.unit ?? null, name: input.name ?? null };
+    // Planned food sits apart, so it never counts toward the day's totals.
+    if (input.planned) return { ...d, planned: [...(d.planned ?? []), { ...entry, planned: true }] };
+    return withEntries(d, [...d.entries, entry]);
   });
-  if ('id' in input.food) {
+  if ('id' in input.food && !input.planned) {
     updateCache<RecentFoods>('/api/foods/recent', (r) => {
       if (!r) return r;
       const entry = { food, lastGrams: input.grams, lastAmount: input.amount ?? null, lastUnit: input.unit ?? null, lastMeal: input.meal, uses: (r.recent.find((x) => x.food.id === food.id)?.uses ?? 0) + 1 };
       return { ...r, recent: [entry, ...r.recent.filter((x) => x.food.id !== food.id)].slice(0, 15) };
     });
   }
-  const said = { ...(input.amount && input.unit ? { amount: input.amount, unit: input.unit } : {}), ...(input.name ? { name: input.name } : {}) };
+  const said = { ...(input.amount && input.unit ? { amount: input.amount, unit: input.unit } : {}), ...(input.name ? { name: input.name } : {}), ...(input.planned ? { planned: true } : {}) };
   const body = 'id' in input.food ? { id, date: input.date, meal: input.meal, grams: input.grams, foodId: input.food.id, ...said } : { id, date: input.date, meal: input.meal, grams: input.grams, food: input.food, ...said };
-  const r = await send<{ entry: DiaryEntry }>('POST', '/api/diary', body, { label: `Log ${food.name}` });
+  const r = await send<{ entry: DiaryEntry }>('POST', '/api/diary', body, { label: `${input.planned ? 'Plan' : 'Log'} ${food.name}` });
   if (!r.queued && r.data?.entry) {
     // Swap in the server's copy (a saved database food now has its real id).
     const real = r.data.entry;
-    updateCache<DiaryDay>(`/api/diary/${input.date}`, (day) => day && withEntries(day, day.entries.map((e) => (e.id === id ? real : e))));
+    updateCache<DiaryDay>(`/api/diary/${input.date}`, (day) => day && { ...withEntries(day, day.entries.map((e) => (e.id === id ? real : e))), planned: day.planned?.map((e) => (e.id === id ? real : e)) });
   }
+  if (input.planned) return r;
   nudgeReminders();
   haptic.success();
   return r;
@@ -78,14 +82,25 @@ const nudgeReminders = () => void import('./reminders').then((m) => m.refreshRem
 
 export async function updateEntry(entry: DiaryEntry, patch: { grams?: number; meal?: Meal; amount?: number | null; unit?: string | null; name?: string | null }) {
   const shown = { ...patch, ...(patch.name === '' ? { name: null } : {}) };
-  updateCache<DiaryDay>(`/api/diary/${entry.date}`, (day) => day && withEntries(day, day.entries.map((e) => (e.id === entry.id ? { ...e, ...shown } : e))));
+  updateCache<DiaryDay>(`/api/diary/${entry.date}`, (day) => day && { ...withEntries(day, day.entries.map((e) => (e.id === entry.id ? { ...e, ...shown } : e))), planned: day.planned?.map((e) => (e.id === entry.id ? { ...e, ...shown } : e)) });
   return send('PATCH', `/api/diary/${entry.id}`, patch, { label: `Change ${entry.name || entry.food.name}`, coalesceKey: `entry:${entry.id}` });
 }
 
 export async function deleteEntry(entry: DiaryEntry) {
-  updateCache<DiaryDay>(`/api/diary/${entry.date}`, (day) => day && withEntries(day, day.entries.filter((e) => e.id !== entry.id)));
+  updateCache<DiaryDay>(`/api/diary/${entry.date}`, (day) => day && { ...withEntries(day, day.entries.filter((e) => e.id !== entry.id)), planned: day.planned?.filter((e) => e.id !== entry.id) });
   nudgeReminders();
   return send('DELETE', `/api/diary/${entry.id}`, undefined, { label: `Remove ${entry.food.name}` });
+}
+
+/** You ate something you planned: it moves into the day and starts counting. */
+export async function eatEntry(entry: DiaryEntry) {
+  updateCache<DiaryDay>(`/api/diary/${entry.date}`, (day) =>
+    day && { ...withEntries(day, [...day.entries, { ...entry, planned: false }]), planned: day.planned?.filter((e) => e.id !== entry.id) },
+  );
+  nudgeReminders();
+  haptic.success();
+  // Its own key, so a pending edit to the same entry isn't replaced by this.
+  return send('PATCH', `/api/diary/${entry.id}`, { planned: false }, { label: `Ate ${entry.name || entry.food.name}`, coalesceKey: `eat:${entry.id}` });
 }
 
 /** Remove an entry by its id (Bell's corrections), even if this phone hasn't loaded that day. */
@@ -99,7 +114,7 @@ export async function removeEntryById(id: string, date: string) {
 /** An entry from any day on the device, for opening it offline. */
 export function findCachedEntry(id: string): DiaryEntry | null {
   for (const path of cachedPaths('/api/diary/')) {
-    const e = readCache<DiaryDay>(path)?.entries?.find((x) => x.id === id);
+    const e = [...(readCache<DiaryDay>(path)?.entries ?? []), ...(readCache<DiaryDay>(path)?.planned ?? [])].find((x) => x.id === id);
     if (e) return e;
   }
   return null;

@@ -1,4 +1,5 @@
 import { askBell, BellStopped } from '../../../lib/bell-ask';
+import { OriginTag } from '../../../components/OriginTag';
 import { WaterProposal } from '../../../components/WaterProposal';
 import { speak } from '../../../lib/speak';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -499,7 +500,7 @@ export function Proposals({ items, added, done = [], onProgress, onAdded }: { it
           amount: p.amount ?? null,
           unit: p.unit ?? null,
           // Bell's estimate keeps its serving, so next time "1 shake" is a tap.
-          food: p.food ?? { name: p.name, brand: p.brand, source: 'custom', sourceId: null, per100: p.per100!, servingGrams: p.servingGrams ?? null, servingLabel: p.servingLabel ?? null, barcode: null, portions: [] },
+          food: p.food ?? { name: p.name, brand: p.brand, source: 'custom', sourceId: null, origin: p.origin ?? (p.estimate ? 'estimate' : null), per100: p.per100!, servingGrams: p.servingGrams ?? null, servingLabel: p.servingLabel ?? null, barcode: null, portions: [] },
         });
         inNow.push(i);
         setInDiary([...inNow]);
@@ -566,9 +567,9 @@ export function Proposals({ items, added, done = [], onProgress, onAdded }: { it
                 <Text style={[type.small, type.number]}>
                   {p.brand ? `${p.brand} · ` : ''}
                   {n.kcal} kcal · {n.protein} g protein
-                  {p.estimate ? ' · estimate' : p.food ? ' · from your foods' : ''}
                   {isIn ? ' · added' : ''}
                 </Text>
+                <OriginTag origin={p.food ? 'yours' : (p.origin ?? (p.estimate ? 'estimate' : 'database'))} />
                 {p.note && <Text style={type.small}>{p.note}</Text>}
                 {p.replaces && (
                   <Text style={[type.small, { fontWeight: '700' }]}>

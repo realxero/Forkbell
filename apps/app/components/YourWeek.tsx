@@ -126,7 +126,7 @@ export function YourWeek({ program, finished, pastDates = [], onChanged, onStart
               ))}
               <Chip label="Rest" on={!day.routine} onPress={() => void planDay(day.date, 'rest')} />
             </View>
-            {day.routine ? <RoutinePreview routine={day.routine} /> : <Text style={type.small}>A rest day.</Text>}
+            {day.routine ? <RoutinePreview routine={day.routine} onChanged={onChanged} onLeave={() => setPlanning(null)} /> : <Text style={type.small}>A rest day.</Text>}
             {day.planned && (
               <Pressable onPress={() => void planDay(day.date, null)} style={buttons.link} accessibilityRole="button">
                 <Text style={s.link}>Follow the program instead</Text>

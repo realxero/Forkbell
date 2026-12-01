@@ -44,6 +44,7 @@ export async function saveFood(tx: Tx, userId: string, input: FoodInput): Promis
       servingLabel: input.servingLabel ?? null,
       barcode: input.barcode ?? (input.source === 'off' ? (input.sourceId ?? null) : null),
       portions: input.portions?.length ? input.portions : null,
+      origin: input.origin ?? null,
     })
     .returning();
   return toFood(row!);

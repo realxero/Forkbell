@@ -32,7 +32,7 @@ export function progressRoutes({ asUser }: ReturnType<typeof connect>) {
                sum(d.grams / 100 * f.protein) as protein, sum(d.grams / 100 * f.carbs) as carbs, sum(d.grams / 100 * f.fat) as fat,
                sum(d.grams / 100 * coalesce(f.fiber, 0)) as fiber, sum(d.grams / 100 * coalesce(f.sodium_mg, 0)) as sodium
         from diary_entries d join foods f on f.id = d.food_id
-        where d.date >= ${addDays(today, -400)}::date and d.date <= ${today}::date
+        where not d.planned and d.date >= ${addDays(today, -400)}::date and d.date <= ${today}::date
         group by d.date`);
       const done = await tx.select({ date: workouts.date }).from(workouts).where(isNotNull(workouts.finishedAt)).orderBy(asc(workouts.date));
       const ms = await tx.select().from(measurements).orderBy(asc(measurements.date));
@@ -187,14 +187,14 @@ export function progressRoutes({ asUser }: ReturnType<typeof connect>) {
         with day_totals as (
           select d.date, sum(d.grams / 100 * f.kcal) as kcal
           from diary_entries d join foods f on f.id = d.food_id
-          where d.date >= ${addDays(today, -90)}::date and d.date < ${today}::date
+          where not d.planned and d.date >= ${addDays(today, -90)}::date and d.date < ${today}::date
           group by d.date
         ),
         base as (select avg(case when kcal > ${me.goal} * 1.05 then 1.0 else 0 end) as rate from day_totals),
         food_days as (
           select distinct d.date, d.food_id, f.name
           from diary_entries d join foods f on f.id = d.food_id
-          where d.date >= ${addDays(today, -90)}::date and d.date < ${today}::date
+          where not d.planned and d.date >= ${addDays(today, -90)}::date and d.date < ${today}::date
         )
         select fd.food_id, fd.name, count(*) as days,
                sum(case when dt.kcal > ${me.goal} * 1.05 then 1 else 0 end) as over_days,
@@ -220,7 +220,7 @@ export function progressRoutes({ asUser }: ReturnType<typeof connect>) {
                sum(case when d.meal = 'breakfast' then d.grams / 100 * f.protein else 0 end) as bp,
                json_agg(distinct jsonb_build_object('id', f.id, 'name', f.name)) as foods
         from diary_entries d join foods f on f.id = d.food_id
-        where d.date >= ${addDays(today, -90)}::date and d.date < ${today}::date
+        where not d.planned and d.date >= ${addDays(today, -90)}::date and d.date < ${today}::date
         group by d.date`),
     )) as unknown as { date: string; kcal: string; bk: string; bp: string; foods: { id: string; name: string }[] }[];
     const insights = findPatterns(dayRows.map((r) => ({ date: r.date, kcal: Number(r.kcal), breakfastKcal: Number(r.bk), breakfastProtein: Number(r.bp), foods: r.foods })));
@@ -236,7 +236,7 @@ export function progressRoutes({ asUser }: ReturnType<typeof connect>) {
       const [me] = await tx.select({ goal: users.weeklyWorkoutGoal }).from(users).where(eq(users.id, userId)).limit(1);
       const logged = (await tx.execute<{ date: string }>(sql`
         select d.date::text as date from diary_entries d join foods f on f.id = d.food_id
-        where d.date >= ${addDays(today, -400)}::date and d.date <= ${today}::date
+        where not d.planned and d.date >= ${addDays(today, -400)}::date and d.date <= ${today}::date
         group by d.date having sum(d.grams / 100 * f.kcal) > 0`)) as unknown as { date: string }[];
       const done = await tx.select({ date: workouts.date }).from(workouts).where(and(isNotNull(workouts.finishedAt), sql`${workouts.date} >= ${addDays(today, -400)}::date`));
       return { logged, done, goal: me?.goal ?? 3 };
@@ -256,7 +256,7 @@ export function progressRoutes({ asUser }: ReturnType<typeof connect>) {
           select count(*) as days, avg(kcal) as kcal, avg(protein) as protein from (
             select d.date, sum(d.grams / 100 * f.kcal) as kcal, sum(d.grams / 100 * f.protein) as protein
             from diary_entries d join foods f on f.id = d.food_id
-            where d.date between ${from}::date and ${to}::date group by d.date) x`)) as unknown as { days: string; kcal: string | null; protein: string | null }[];
+            where not d.planned and d.date between ${from}::date and ${to}::date group by d.date) x`)) as unknown as { days: string; kcal: string | null; protein: string | null }[];
         const w = await tx.select({ date: weighIns.date, kg: weighIns.weightKg }).from(weighIns).where(sql`${weighIns.date} between ${from}::date and ${to}::date`).orderBy(asc(weighIns.date));
         const [wk] = (await tx.execute<{ n: string }>(sql`select count(*) as n from workouts where finished_at is not null and date between ${from}::date and ${to}::date`)) as unknown as { n: string }[];
         return {

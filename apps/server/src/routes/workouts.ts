@@ -7,6 +7,8 @@ import {
   findRecords,
   incrementKg,
   nextTarget,
+  hasStartingRatio,
+  startingWeight,
   saveWorkoutSchema,
   setVolumeKg,
   startWorkoutSchema,
@@ -24,7 +26,7 @@ import {
 } from '@forkbell/shared';
 import { timeZoneOf } from '../today.ts';
 import type { AppEnv } from '../auth.ts';
-import { historyBefore, isMissingExercise, lastSessions, loadWorkout, saveWorkout, toExercise, volumeSql } from '../training.ts';
+import { historyBefore, isMissingExercise, lastSessions, loadWorkout, saveWorkout, startingContext, toExercise, volumeSql } from '../training.ts';
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 /** A time sent by the app, never later than now (a phone clock can be off). */
@@ -200,9 +202,13 @@ export function workoutRoutes({ asUser }: ReturnType<typeof connect>) {
         // The week of your training block sets the reps in reserve to aim for.
         const done = await tx.select({ date: workouts.date }).from(workouts).where(isNotNull(workouts.finishedAt));
         const block = lighter ? null : blockWeek(weeksTrainedInARow(done.map((x) => x.date), parsed.data.date, deload.until), deload.every);
+        // Lifts you've never logged get a cautious first weight instead of a blank.
+        const fresh = items.some(({ ex }) => ex.kind === 'weight' && !last.get(ex.id)?.length && hasStartingRatio(ex.name));
+        const ctx = fresh ? await startingContext(tx, userId) : null;
         plan = items.map(({ re, ex }) => {
           const step = incrementKg(ex.increment, me?.unit ?? 'lb');
-          const target = nextTarget(last.get(ex.id) ?? [], re.repMin, re.repMax, step, ex.kind, block?.rir ?? null);
+          const start = ctx && ex.kind === 'weight' && !last.get(ex.id)?.length ? startingWeight({ name: ex.name, repMax: re.repMax, stepKg: step, ...ctx }) : null;
+          const target = start ? { weightKg: start.weightKg, reps: re.repMax, note: start.note } : nextTarget(last.get(ex.id) ?? [], re.repMin, re.repMax, step, ex.kind, block?.rir ?? null);
           const d = lighter ? deloaded(re.sets, target?.weightKg ?? null, step) : { sets: re.sets, weightKg: target?.weightKg ?? null };
           const sets: SetEntry[] = Array.from({ length: d.sets }, () => ({
             weightKg: d.weightKg,

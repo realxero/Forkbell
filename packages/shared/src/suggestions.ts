@@ -110,7 +110,7 @@ export function suggestForDay(opts: {
           key: 'protein',
           kind: 'protein',
           title: `${Math.round(gap)} g of protein to go`,
-          detail: kcalLeft !== null ? `Ideas that fit the ${Math.max(0, kcalLeft)} kcal you have left.` : 'Lean ideas, foods you log first.',
+          detail: kcalLeft !== null && kcalLeft > 0 ? `Ideas that fit the ${kcalLeft} kcal you have left.` : 'Lean ideas, high in protein for their calories.',
           items: lean,
         });
     }

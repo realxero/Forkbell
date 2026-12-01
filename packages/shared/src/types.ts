@@ -45,7 +45,13 @@ export interface Food {
   portions: Portion[];
   /** what kind of data this is, on search results (see food-sources.ts) */
   kind?: DataKind;
+  /** where Bell's numbers came from, for foods Bell made */
+  origin?: FoodOrigin | null;
 }
+
+/** Where Bell's numbers came from: its own estimate, a web search, a food database, a label photo, or a number you gave. */
+export const FOOD_ORIGINS = ['estimate', 'web', 'database', 'label', 'stated'] as const;
+export type FoodOrigin = (typeof FOOD_ORIGINS)[number];
 
 /**
  * How a food's numbers were made, most trustworthy first: lab analysis (USDA
@@ -70,6 +76,8 @@ export interface DiaryEntry {
   name?: string | null;
   /** when it was logged (ISO), from the server */
   loggedAt?: string | null;
+  /** planned, not eaten yet: greyed out and left out of every total until tapped */
+  planned?: boolean;
 }
 
 const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with', 'w/', 'vs']);
@@ -110,7 +118,10 @@ export interface Goals {
 
 export interface DiaryDay {
   date: string;
+  /** what you ate: everything that counts */
   entries: DiaryEntry[];
+  /** planned and not eaten yet (servers before 0.14 leave this out) */
+  planned?: DiaryEntry[];
   totals: Totals;
   goals: Goals;
   /** you marked this day finished: everything eaten is logged */

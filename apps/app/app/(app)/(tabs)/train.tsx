@@ -163,7 +163,7 @@ export default function Train() {
             </Pressable>
             <Text style={type.title}>{pick ? next.name : plannedToday && !planRest ? `Today: ${next.name}` : `Next up: ${next.name}`}</Text>
             {planRest && !pick && <Text style={type.small}>You planned today as a rest day. You can still train.</Text>}
-            <RoutinePreview routine={next} />
+            <RoutinePreview routine={next} onChanged={viewing || program.fromCoach ? undefined : () => void load()} />
             {program.routines.length > 1 && (
               <View style={s.chips}>
                 {program.routines.map((r) => (

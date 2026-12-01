@@ -241,3 +241,27 @@ export function isMissingExercise(err: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * What a starting weight is worked out from: your best estimated one-rep max
+ * per lift (working sets of 10 reps or fewer, Epley), latest bodyweight and sex.
+ * Row-level security keeps it to the signed-in person.
+ */
+export async function startingContext(tx: Tx, userId: string) {
+  const rows = await tx.execute<{ name: string; e1rm: number }>(sql`
+    select e.name, max(s.weight_kg * (1 + s.reps / 30.0))::float as e1rm
+    from workout_sets s
+    join workout_exercises we on we.id = s.workout_exercise_id
+    join workouts w on w.id = we.workout_id
+    join exercises e on e.id = we.exercise_id
+    where w.finished_at is not null and s.done and not s.warmup and not s.drop_set
+      and s.weight_kg > 0 and s.reps between 1 and 10
+    group by e.name`);
+  const [w] = await tx.execute<{ kg: number }>(sql`select weight_kg::float as kg from weigh_ins where user_id = ${userId} order by date desc limit 1`);
+  const [me] = await tx.select({ prefs: users.preferences }).from(users).where(eq(users.id, userId)).limit(1);
+  return {
+    known: Object.fromEntries([...rows].map((r) => [r.name, Number(r.e1rm)])),
+    bodyweightKg: w ? Number(w.kg) : null,
+    sex: preferencesSchema.parse(me?.prefs ?? {}).body.sex,
+  };
+}
