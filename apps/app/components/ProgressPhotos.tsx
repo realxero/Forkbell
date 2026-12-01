@@ -158,7 +158,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
   head: { flexDirection: 'row', alignItems: 'center' },
   link: { color: color.accent, fontWeight: '700' },
-  section: { ...type.label, marginTop: space(2) },
+  section: { ...type.small, fontWeight: '700', color: color.iron, marginTop: space(2) },
   row: { flexDirection: 'row', gap: space(2) },
   chips: { flexDirection: 'row', gap: space(2) },
   slot: { flex: 1, gap: space(1) },

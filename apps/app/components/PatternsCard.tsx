@@ -21,8 +21,10 @@ export function PatternsCard() {
   if (!data || me?.preferences.patterns === false) return null;
   return (
     <View style={{ backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(3) }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
-        <Ionicons name="analytics-outline" size={20} color={color.accent} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
+        <View style={{ width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="analytics-outline" size={18} color={color.iron} />
+        </View>
         <Text style={type.title}>Patterns</Text>
       </View>
       {data.insights.length === 0 ? (
@@ -32,7 +34,7 @@ export function PatternsCard() {
       ) : (
         data.insights.map((i) => (
           <View key={i.key} style={{ flexDirection: 'row', gap: space(2) }}>
-            <Text style={{ color: color.accent, fontWeight: '900' }}>•</Text>
+            <Text style={{ color: color.ironSoft, fontWeight: '900' }}>•</Text>
             <View style={{ flex: 1 }}>
               <Text style={type.body}>{i.text}</Text>
               <Text style={[type.small, { fontSize: textSize.caption }]}>Based on {i.days} days</Text>
