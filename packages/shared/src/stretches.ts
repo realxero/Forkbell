@@ -33,7 +33,7 @@ export function stretchDose(s: Pick<Stretch, 'kind' | 'sides'>): { seconds: numb
   const each = s.sides ? ' each side' : '';
   if (s.kind === 'dynamic') return { seconds: 30, label: `30 s${each}, smooth and controlled` };
   if (s.kind === 'roll') return { seconds: 45, label: `45 s${each}, slowly` };
-  return { seconds: 30, label: `Hold 30 s${each}, easy breathing` };
+  return { seconds: 60, label: `Hold 60 s${each}, easy breathing` };
 }
 
 /** Seconds for the whole thing, both sides. */

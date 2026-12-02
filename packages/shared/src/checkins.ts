@@ -207,7 +207,7 @@ export function trainingCheckIn(w: TrainingWeek): TrainingCheckIn {
   const heavy = Object.entries(MAJOR_GROUPS).find(([, ms]) => group(ms) > 20);
   if (heavy) return { headline, tone: 'nudge', advice: `${group(heavy[1])} sets for ${heavy[0]} is a lot for one week. Trim a few; recovery is where you get stronger.` };
   const light = Object.entries(MAJOR_GROUPS).find(([, ms]) => group(ms) < 10);
-  if (light) return { headline, tone: 'nudge', advice: `Only ${group(light[1])} sets for ${light[0]}. About 10 a week keeps it growing; add a few.` };
+  if (light) return { headline, tone: 'nudge', advice: `Only ${group(light[1])} sets for ${light[0]}. About 10 hard sets a week is a good target; add a few.` };
   return { headline, tone: 'good', advice: 'Solid week. Where you hit every rep, add a little weight next time.' };
 }
 

@@ -217,7 +217,7 @@ const s = StyleSheet.create({
   body: { flexGrow: 1, justifyContent: 'center', padding: space(6), gap: space(5), maxWidth: 480, width: '100%', alignSelf: 'center' },
   wordmark: { fontSize: 52, fontWeight: '900', letterSpacing: -2, color: color.iron },
   lede: { ...type.body, color: color.ironSoft, marginTop: -space(3) },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   error: { ...type.body, color: color.over },
   button: { ...buttons.filled },
   buttonText: { ...buttons.filledText },

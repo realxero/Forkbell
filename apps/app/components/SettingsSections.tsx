@@ -57,7 +57,7 @@ export function GoalsSection() {
     <View style={{ gap: space(3) }}>
       <Pressable onPress={() => router.push({ pathname: '/onboarding', params: { from: 'settings' } })} style={s.cta}>
         <Text style={s.ctaText}>Recalculate my targets</Text>
-        <Text style={[type.small, { color: color.onAccent }]}>From your goal, body and training</Text>
+        <Text style={[type.small, { color: color.chalk, opacity: 0.8 }]}>From your goal, body and training</Text>
       </Pressable>
       <Text style={type.small}>Or set them yourself. Leave one empty to just track it.</Text>
       <Presets onPick={(g, k) => { setForm({ kcal: String(g.kcal), protein: String(g.protein), carbs: String(g.carbs), fat: String(g.fat) }); setKeto(k); }} />
@@ -560,12 +560,12 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.chalk },
   content: { padding: space(4), gap: space(3), maxWidth: 640, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space(2) },
-  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.card, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   button: { ...buttons.filled },
   buttonText: { ...buttons.filledText },
   link: { color: color.accent, fontWeight: '700', fontSize: textSize.body },
-  cta: { backgroundColor: color.accent, borderRadius: radius.card, padding: space(4), gap: 2 },
-  ctaText: { color: color.onAccent, fontSize: textSize.body, fontWeight: '800' },
+  cta: { backgroundColor: color.iron, borderRadius: radius.card, padding: space(4), gap: 2 },
+  ctaText: { color: color.chalk, fontSize: textSize.body, fontWeight: '800' },
   account: { marginTop: space(8), paddingTop: space(4), borderTopWidth: 1, borderTopColor: color.line, gap: space(3) },
 });
 

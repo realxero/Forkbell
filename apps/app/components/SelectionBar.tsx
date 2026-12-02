@@ -125,5 +125,5 @@ const s = StyleSheet.create({
   btnText: { color: color.accent, fontWeight: '700', fontSize: textSize.small },
   primary: { ...buttons.filled },
   primaryText: { ...buttons.filledText },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
 });

@@ -88,7 +88,7 @@ export function BellVoice() {
 }
 
 const s = StyleSheet.create({
-  card: { gap: space(2), marginTop: space(6), padding: space(4), backgroundColor: color.card, borderRadius: radius.card, borderWidth: 1, borderColor: color.line },
+  card: { gap: space(2), marginTop: space(6), padding: space(4), backgroundColor: color.card, borderRadius: radius.card },
   group: { ...type.label, marginTop: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 48 },
   pick: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 44 },

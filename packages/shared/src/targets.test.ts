@@ -33,3 +33,9 @@ test('exercise cues by movement, with a fallback by muscle', () => {
   assert.equal(exerciseCues({ name: 'Mystery machine', muscle: 'calves' }).feel, 'Your calves.');
   assert.match(exerciseCues({ name: 'Anything', muscle: 'chest' }).stop, /Sharp/);
 });
+
+test('protein while losing: 2.2 g per kg for lifters, 1.6 without', () => {
+  const base = { goal: 'lose' as const, weightKg: 80, burnKcal: 2800, heightCm: 180 };
+  assert.equal(smartTargets({ ...base, focus: 'both' }).protein, 176);
+  assert.equal(smartTargets({ ...base, focus: 'none' }).protein, 128);
+});

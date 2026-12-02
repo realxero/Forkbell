@@ -333,7 +333,7 @@ const s = StyleSheet.create({
   badge: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(2) },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   big: { width: 120, fontSize: textSize.stat, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
   add: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 48, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: color.raised },
   addText: { color: color.iron, fontWeight: '700', fontSize: textSize.body },

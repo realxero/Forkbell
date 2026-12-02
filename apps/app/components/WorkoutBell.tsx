@@ -135,6 +135,6 @@ const s = StyleSheet.create({
   theirs: { alignSelf: 'flex-start', backgroundColor: color.raised },
   quick: { borderWidth: 1, borderColor: color.line, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(2) },
   inputRow: { flexDirection: 'row', gap: space(2), alignItems: 'center' },
-  input: { ...type.body, flex: 1, backgroundColor: color.chalk, borderRadius: 20, paddingHorizontal: space(4), paddingVertical: space(2) + 2, borderWidth: 1, borderColor: color.line },
+  input: { ...type.body, flex: 1, backgroundColor: color.raised, borderRadius: 20, paddingHorizontal: space(4), paddingVertical: space(2) + 2, borderWidth: 1, borderColor: 'transparent' },
   send: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
 });

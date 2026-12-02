@@ -151,7 +151,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space(4), flexWrap: 'wrap' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   code: { alignItems: 'center', gap: space(2), backgroundColor: color.chalk, borderRadius: radius.row, padding: space(4) },
-  input: { ...type.body, backgroundColor: color.chalk, borderWidth: 1, borderColor: color.line, borderRadius: radius.input, padding: space(3) },
+  input: { ...type.body, backgroundColor: color.raised, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.input, padding: space(3) },
   button: { ...buttons.filled },
   small: { ...buttons.small },
   buttonText: { ...buttons.filledText },

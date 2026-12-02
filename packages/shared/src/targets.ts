@@ -56,7 +56,7 @@ export function smartTargets(o: { goal: BodyGoal; focus: TrainingFocus; weightKg
   // Protein: per kg, based on a sensible reference weight when you carry extra.
   const bmi = o.heightCm ? o.weightKg / (o.heightCm / 100) ** 2 : null;
   const refKg = bmi && bmi > 30 && o.heightCm ? 25 * (o.heightCm / 100) ** 2 : o.weightKg; // weight at a BMI of 25
-  const perKg = o.goal === 'lose' || o.goal === 'recomp' ? (lifting ? 2.2 : 2.0) : o.goal === 'gain' ? (lifting ? 2.0 : 1.8) : lifting ? 1.8 : 1.6;
+  const perKg = o.goal === 'lose' || o.goal === 'recomp' ? (lifting ? 2.2 : 1.6) : o.goal === 'gain' ? (lifting ? 2.0 : 1.8) : lifting ? 1.8 : 1.6;
   const wantProtein = Math.round(refKg * perKg);
   const wantFat = Math.max(Math.round(0.6 * o.weightKg), Math.round((kcal * (lifting ? 0.25 : 0.3)) / 9));
   // On a low calorie goal the full protein and fat would leave no room for carbs: they give way a little.
