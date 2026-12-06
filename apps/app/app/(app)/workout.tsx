@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, KeyboardAvoidingView, Platform, ScrollView
 import { Pressable } from '../../components/Tap';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { afterSet, bigJump, instant, recoveredAt, restAdvice, restCue, setFeedback, cardioKcal, distanceText, durationText, fromDistanceUnit, paceText, parseDuration, toDistanceUnit, leaveSuperset, linkWithNext, nextSetKind, supersetLetter, supersetRun, tidySupersets, volumeComparison, type Exercise, type PersonalRecord, type SetEntry, type Workout, type WorkoutExercise } from '@forkbell/shared';
+import { afterSet, bigJump, instant, recoveredAt, restAdvice, restCue, setFeedback, cardioKcal, distanceText, durationText, fromDistanceUnit, paceText, parseDuration, toDistanceUnit, leaveSuperset, linkWithNext, nextSetKind, parseSpokenSet, supersetLetter, supersetRun, tidySupersets, volumeComparison, type Exercise, type PersonalRecord, type SetEntry, type Workout, type WorkoutExercise } from '@forkbell/shared';
 import { TextInput } from 'react-native';
 import { api } from '../../lib/api';
 import { cachedGet, readCache, writeCache } from '../../lib/sync';
@@ -33,6 +33,7 @@ import { buttons } from '../../lib/buttons';
 import { haptic, hapticsOn } from '../../lib/haptics';
 import { cancelRestAlert, scheduleRestAlert } from '../../lib/reminders';
 import { WorkoutBell } from '../../components/WorkoutBell';
+import { VoiceButton, voiceAvailable } from '../../components/VoiceButton';
 import { WhenCard } from '../../components/WhenCard';
 import { useLiveHeartRate } from '../../lib/heart';
 import { ExerciseMenu } from '../../components/ExerciseMenu';
@@ -142,6 +143,7 @@ const blankSet = (): SetEntry => ({ weightKg: null, reps: null, seconds: null, r
 export default function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const units = useUnit();
+  const [canSpeakSets] = useState(voiceAvailable);
   const { me, refreshMe } = useAuth();
   const voice = me?.preferences.workoutVoice ?? 'off';
   /** the rest coach: what's been said this rest, and the rest's plan */
@@ -405,13 +407,13 @@ export default function WorkoutScreen() {
     haptic.tap();
     update((x) => ({ ...x, startedAt: new Date().toISOString() }));
   };
-  const toggleDone = (i: number, k: number) => {
+  const toggleDone = (i: number, k: number, given: Partial<SetEntry> = {}) => {
     const e = w!.exercises[i]!;
-    const s = e.sets[k]!;
+    const s = { ...e.sets[k]!, ...given };
     if (waiting && !w!.finishedAt) begin(); // finished elsewhere: never move its start
-    if (s.done) return updateSet(i, k, { done: false });
+    if (e.sets[k]!.done) return updateSet(i, k, { done: false });
     const ph = placeholderFor(e, k);
-    const patch: Partial<SetEntry> = { done: true };
+    const patch: Partial<SetEntry> = { ...given, done: true };
     haptic.tap();
     unlockAudio(); // browsers only allow sound after a tap
     if (e.exercise.kind === 'time' || e.exercise.kind === 'cardio') {
@@ -470,6 +472,36 @@ export default function WorkoutScreen() {
       setRestTotal(then.rest);
       setRestEnd(Date.now() + then.rest * 1000);
     }
+  };
+
+  /** "100 for 8", "same again": tick the next set with what was said. Undo is on the toast. */
+  const [heard, setHeard] = useState<string | null>(null);
+  const logSpoken = (text: string) => {
+    setHeard(null);
+    const list = w!.exercises;
+    const at = restAt.current;
+    const i = at !== null && list[at]?.sets.some((x) => !x.done) ? at : list.findIndex((e) => e.sets.some((x) => !x.done));
+    if (i < 0) return showToast('Every set is ticked. Add a set first.');
+    const e = list[i]!;
+    const k = e.sets.findIndex((x) => !x.done);
+    const got = parseSpokenSet(text, units.unit, e.exercise.kind);
+    if (!got) return showToast(text ? `Didn’t catch a set in “${text}”. Try “100 for 8” or “same again”.` : 'Didn’t hear anything. Try “100 for 8”.');
+    // "Same again" repeats the set you just did here; with none done yet, the planned one.
+    const lastDone = e.sets.filter((x) => x.done).at(-1);
+    const { same, ...said } = got;
+    const given: Partial<SetEntry> = same && lastDone ? { weightKg: lastDone.weightKg, reps: lastDone.reps, seconds: lastDone.seconds } : said;
+    const before = e.sets[k]!;
+    const ph = placeholderFor(e, k);
+    const weightKg = given.weightKg ?? before.weightKg ?? ph.weightKg;
+    const reps = given.reps ?? before.reps ?? ph.reps;
+    const seconds = given.seconds ?? before.seconds ?? ph.seconds;
+    const timed = e.exercise.kind === 'time' || e.exercise.kind === 'cardio';
+    toggleDone(i, k, given);
+    // toggleDone shows a hint and stops when something is missing.
+    if (timed ? !seconds : !reps || (e.exercise.kind === 'weight' && weightKg === null)) return;
+    const what = timed ? durationText(seconds!) : `${e.exercise.kind === 'weight' ? `${units.label(weightKg)} × ` : ''}${reps}${e.exercise.kind === 'weight' ? '' : ' reps'}`;
+    if (voice !== 'off') void speak(`${what.replace('×', 'for')}. Logged.`);
+    showToast(`${e.exercise.name}: ${what}`, { action: { label: 'Undo', run: () => updateSet(i, k, before) } });
   };
 
   /** Superset numbers changed by hand (link, leave) or by moving and removing: keep them tidy. */
@@ -700,9 +732,12 @@ export default function WorkoutScreen() {
     <SafeAreaView style={s.screen} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={s.head}>
-          <Pressable onPress={() => router.back()} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
-            <Ionicons name="chevron-back" size={26} color={color.iron} />
-          </Pressable>
+          <View style={s.headSide}>
+            <Pressable onPress={() => router.back()} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
+              <Ionicons name="chevron-back" size={26} color={color.iron} />
+            </Pressable>
+            {canSpeakSets && <View style={s.back} />}
+          </View>
           <View style={{ alignItems: 'center' }}>
             <Text style={[type.small, { fontWeight: '700' }]} numberOfLines={1}>{w.name}</Text>
             <Text style={s.clock}>
@@ -714,8 +749,14 @@ export default function WorkoutScreen() {
             </Text>
           </View>
           {/* Bell sits top right (it used to float over the sets); otherwise an empty slot balances the back button. */}
-          {w.finishedAt ? <View style={s.back} /> : <WorkoutBell workoutId={w.id} beforeAsk={flush} />}
+          <View style={s.headSide}>
+            {canSpeakSets && (
+              <VoiceButton label="Log a set by voice" onHearing={(t, on) => setHeard(on ? t : null)} onDone={logSpoken} onError={(m) => { setHeard(null); showToast(m); }} />
+            )}
+            {w.finishedAt ? <View style={s.back} /> : <WorkoutBell workoutId={w.id} beforeAsk={flush} />}
+          </View>
         </View>
+        {heard !== null && <Text style={s.heard} accessibilityLiveRegion="polite">{heard || 'Listening… say “100 for 8” or “same again”'}</Text>}
 
         <View style={s.progress} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={[s.progressFill, { width: `${setsAll ? (100 * setsDone) / setsAll : 0}%` }]} />
@@ -1226,6 +1267,8 @@ const s = StyleSheet.create({
   finishText: buttons.filledText,
   error: { ...type.body, color: color.over },
   hint: { ...type.small, color: color.over, textAlign: 'center' },
+  heard: { ...type.small, textAlign: 'center', paddingHorizontal: space(4), paddingBottom: space(2) },
+  headSide: { flexDirection: 'row', alignItems: 'center' },
   card: { backgroundColor: color.card, borderRadius: radius.card, padding: space(4), gap: space(1) },
   grouped: { borderLeftWidth: 4, borderLeftColor: color.iron },
   groupedNext: { marginTop: -space(2), borderTopLeftRadius: 4, borderTopRightRadius: 4 },

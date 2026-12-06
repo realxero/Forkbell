@@ -322,6 +322,17 @@ export const progressPhotos = pgTable('progress_photos', {
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow(),
 });
 
+/** Body scans: the outlines of a LiDAR scan, for drawing one over another. Only ever yours. */
+export const bodyScans = pgTable('body_scans', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull(),
+  date: date('date', { mode: 'string' }).notNull(),
+  sites: jsonb('sites').$type<Record<string, number>>().notNull(),
+  front: jsonb('front').$type<number[][]>().notNull(),
+  side: jsonb('side').$type<number[][] | null>(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).defaultNow(),
+});
+
 /** Fasts: a start, a goal in hours, and an end once it's over. */
 export const fasts = pgTable('fasts', {
   id: uuid('id').primaryKey().defaultRandom(),

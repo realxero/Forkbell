@@ -3,6 +3,7 @@ import { servingMl } from './amounts.ts';
 import { z } from 'zod';
 import { dateSchema, per100Schema } from './schemas.ts';
 import { MEALS, type Food, type FoodOrigin, type Meal, type Per100 } from './types.ts';
+import type { Exercise } from './training.ts';
 
 /** A food Bell suggests logging. Nothing is logged until you confirm it. */
 export interface FoodProposal {
@@ -64,6 +65,15 @@ export interface BellReply {
   question?: BellQuestion | null;
   /** water Bell suggests logging; the person taps Add, like food */
   water?: { ml: number; date: string } | null;
+  /** a workout Bell built; nothing starts until the person taps Start */
+  workout?: WorkoutProposal | null;
+}
+
+export interface WorkoutProposal {
+  name: string;
+  items: { exercise: Exercise; sets: number; repMin: number; repMax: number }[];
+  /** one line on why these, shown on the card */
+  note: string | null;
 }
 
 /** What the model may send to ask_question. */

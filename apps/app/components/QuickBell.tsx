@@ -1,13 +1,14 @@
 import { KeyboardLift } from './KeyboardLift';
 import { askBell } from '../lib/bell-ask';
 import { WaterProposal } from './WaterProposal';
+import { WorkoutProposalCard } from './WorkoutProposalCard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Pressable } from './Tap';
 import { SheetFrame } from './Sheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { bellHistory, bellMood, mealForTime, todayLocal, type BellMood, type BellReply, type BellTurn, type FoodProposal } from '@forkbell/shared';
+import { bellHistory, bellMood, mealForTime, todayLocal, type BellMood, type BellReply, type BellTurn, type FoodProposal, type WorkoutProposal } from '@forkbell/shared';
 import { api, ApiError, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { speak, stopSpeaking } from '../lib/speak';
@@ -24,7 +25,7 @@ import { buttons } from '../lib/buttons';
  * added right there. It keeps the conversation like the full chat does, so
  * Bell's questions can be answered with a tap.
  */
-type Turn = BellTurn & { water?: { ml: number; date: string }; proposals?: FoodProposal[]; added?: boolean; answered?: string; mood?: BellMood };
+type Turn = BellTurn & { water?: { ml: number; date: string }; workout?: WorkoutProposal; proposals?: FoodProposal[]; added?: boolean; answered?: string; mood?: BellMood };
 /** After this long without a message, the next question starts a new conversation. */
 const FRESH_AFTER = 15 * 60_000;
 /** Where the floating button sits: its bottom edge above the screen's bottom, and its size. */
@@ -85,7 +86,7 @@ export function QuickBell() {
         meal: mealForTime(),
         localTime: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
       });
-      setTurns([...next, { role: 'assistant', text: r.reply, question: r.question ?? null, proposals: r.proposals.length ? r.proposals : undefined, water: r.water ?? undefined, mood: bellMood({ userText: q, reply: r.reply, question: r.question }) }]);
+      setTurns([...next, { role: 'assistant', text: r.reply, question: r.question ?? null, proposals: r.proposals.length ? r.proposals : undefined, water: r.water ?? undefined, workout: r.workout ?? undefined, mood: bellMood({ userText: q, reply: r.reply, question: r.question }) }]);
       lastAt.current = Date.now();
       if (readAloud === 'always' || (readAloud !== 'never' && spoken)) void speak(r.question?.text ?? r.reply);
     } catch (e) {
@@ -169,6 +170,7 @@ export function QuickBell() {
                   {!!t.text && <Text style={type.body}>{t.text}</Text>}
                   {t.question && <Question q={t.question} answered={t.answered} live={i === lastIndex && !busy} onAnswer={(a) => void ask(a, false, i)} />}
                   {t.water && <WaterProposal ml={t.water.ml} date={t.water.date} onAdded={() => setExcited(true)} />}
+                  {t.workout && <WorkoutProposalCard plan={t.workout} onStarted={() => setOpen(false)} />}
                   {t.proposals && (
                     <Proposals items={t.proposals} added={Boolean(t.added)} onAdded={() => {
                       setTurns((l) => l.map((x, j) => (j === i ? { ...x, added: true } : x)));

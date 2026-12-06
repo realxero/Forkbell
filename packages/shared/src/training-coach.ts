@@ -73,7 +73,7 @@ export function onList(name: string, list: string[]): boolean {
   });
 }
 
-const hasEquipment = (ex: Pick<Exercise, 'equipment'>, setup: TrainingSetup) =>
+export const hasEquipment = (ex: Pick<Exercise, 'equipment'>, setup: TrainingSetup) =>
   !setup.equipment.length || ex.equipment === 'bodyweight' || (setup.equipment as string[]).includes(ex.equipment);
 
 // ---------------------------------------------------------------------------

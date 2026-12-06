@@ -3,7 +3,7 @@ import { BodyMap } from '../../../components/BodyMap';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, Modal, type ScrollViewInstance } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, Modal, type ScrollViewInstance } from 'react-native';
 import { Pressable } from '../../../components/Tap';
 import { TitleWithInfo } from '../../../components/Info';
 import { router, useFocusEffect } from 'expo-router';
@@ -31,6 +31,7 @@ import type { FoodCheckIn } from '@forkbell/shared';
 import { HealthCard } from '../../../components/HealthCard';
 import { ProgressPhotosCard } from '../../../components/ProgressPhotos';
 import { useViewing } from '../../../lib/profile';
+import { lidarSupported } from '../../../modules/forkbell-depth';
 import { color, radius, space, type, textSize } from '../../../lib/theme';
 import { SkeletonCards } from '../../../components/Skeleton';
 import { buttons } from '../../../lib/buttons';
@@ -757,6 +758,12 @@ function MeasurementsCard({ p, units, onSave }: { p: Progress; units: Units; onS
       <TitleWithInfo title="Measurements">
         Tape around the same spot each time, or track anything else with your own unit. Today’s value replaces any earlier one from today.
       </TitleWithInfo>
+      {(lidarSupported || Platform.OS === 'web') && !viewing && (
+        <Pressable onPress={() => router.push('/body-scans')} style={[buttons.link, s.row]} accessibilityRole="button" accessibilityHint="Scan with the LiDAR camera, and see one scan over another">
+          <Ionicons name="body-outline" size={18} color={color.accent} />
+          <Text style={[type.body, { color: color.accent, fontWeight: '700' }]}>Body scans</Text>
+        </Pressable>
+      )}
       {list.map((m) => {
         const isOpen = open === m.kind;
         const summary = (

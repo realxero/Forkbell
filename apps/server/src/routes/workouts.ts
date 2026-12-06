@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { and, asc, count, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { exercises, routineExercises, routines, users, workoutExercises, workoutSets, workouts, type connect } from '@forkbell/db';
 import {
   todayLocal,
@@ -180,6 +180,16 @@ export function workoutRoutes({ asUser }: ReturnType<typeof connect>) {
           .innerJoin(exercises, eq(exercises.id, routineExercises.exerciseId))
           .where(eq(routineExercises.routineId, routine.id))
           .orderBy(asc(routineExercises.position));
+      } else if (parsed.data.plan) {
+        // Bell's suggestion, started by the person: their visible exercises only (row-level security), in Bell's order.
+        const plan = parsed.data.plan;
+        const rows = await tx.select().from(exercises).where(and(inArray(exercises.id, plan.items.map((i) => i.exerciseId)), or(eq(exercises.ownerId, userId), isNull(exercises.ownerId))));
+        const byId = new Map(rows.map((x) => [x.id, x]));
+        name = plan.name;
+        items = plan.items
+          .filter((i) => byId.has(i.exerciseId))
+          .map((i) => ({ re: { sets: i.sets, repMin: Math.min(i.repMin, i.repMax), repMax: Math.max(i.repMin, i.repMax), restSeconds: byId.get(i.exerciseId)!.restSeconds, superset: null }, ex: byId.get(i.exerciseId)! }));
+        if (!items.length) return { bad: 'None of those exercises are in your library any more.' };
       } else if (parsed.data.generate) {
         // Picked for you: the most rested muscles, from your library and setup.
         const library = await tx

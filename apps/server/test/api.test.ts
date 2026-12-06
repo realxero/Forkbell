@@ -117,6 +117,22 @@ test('Pick for me starts a workout of built-in exercises for the most rested mus
   assert.notEqual(w.name, 'Workout');
 });
 
+test("a workout Bell suggested starts with its exercises, in order, and skips anyone else's", async () => {
+  const u = await newUser();
+  const other = await newUser();
+  const lib = (await u.call('GET', '/api/exercises')).body.exercises as { id: string; name: string }[];
+  const [a, b] = [lib.find((x) => x.name === 'Back squat') ?? lib[0]!, lib.find((x) => x.name === 'Bench press') ?? lib[1]!];
+  const theirs = (await other.call('POST', '/api/exercises', { name: 'Secret lift', muscle: 'chest', equipment: 'barbell', kind: 'weight' })).body;
+  const plan = { name: 'Legs and chest', items: [{ exerciseId: a.id, sets: 4, repMin: 5, repMax: 8 }, { exerciseId: theirs.exercise.id, sets: 3, repMin: 8, repMax: 12 }, { exerciseId: b.id, sets: 3, repMin: 12, repMax: 8 }] };
+  const r = await u.call('POST', '/api/workouts', { date: '2026-10-25', plan });
+  assert.equal(r.status, 201, explain(JSON.stringify(r.body)));
+  const w = r.body.workout;
+  assert.equal(w.name, 'Legs and chest');
+  assert.deepEqual(w.exercises.map((e: { exercise: { id: string } }) => e.exercise.id), [a.id, b.id]);
+  assert.deepEqual([w.exercises[0].sets.length, w.exercises[0].repMin, w.exercises[0].repMax], [4, 5, 8]);
+  assert.deepEqual([w.exercises[1].repMin, w.exercises[1].repMax], [8, 12], 'a backwards range is put right');
+});
+
 test('a diet break that has ended gives the old goals back', async () => {
   const u = await newUser();
   const me = (await u.call('GET', '/api/me')).body;
@@ -329,6 +345,27 @@ test('workouts keep supersets and drop sets; drop sets never set records', async
   const csv = await u.call('GET', '/api/export/workouts.csv');
   assert.match(csv.text, /,drop_set,/);
   assert.match(csv.text, /,yes,\r\n/, 'the drop set is marked in the CSV');
+});
+
+test('body scans: one per day, a rescan replaces it, and only ever yours', async () => {
+  const a = await newUser('Alice');
+  const b = await newUser('Bob');
+  const front = Array.from({ length: 160 }, (_, h) => [h, -15, 15]);
+  const scan = { date: '2026-10-25', sites: { waist: 82.4, hips: 98 }, front, side: null };
+  assert.equal((await a.call('PUT', '/api/body-scans', scan)).status, 200);
+  assert.equal((await a.call('PUT', '/api/body-scans', { ...scan, sites: { waist: 81 } })).status, 200);
+  const mine = (await a.call('GET', '/api/body-scans')).body.scans;
+  assert.equal(mine.length, 1, 'the rescan replaced it');
+  assert.deepEqual(mine[0].sites, { waist: 81 });
+  assert.equal((await a.call('PUT', '/api/body-scans', { ...scan, front: [[0, 1.5, 2]] })).status, 400, 'an outline has to look like one');
+  assert.equal((await a.call('PUT', '/api/body-scans', { ...scan, sites: { neck: 40 } })).status, 400);
+
+  const invite = await a.call('POST', '/api/shares/invites', { permissions: ['progress_read'] });
+  await b.call('POST', '/api/shares/accept', { code: invite.body.code });
+  const asBob = await fetch(`${BASE}/api/body-scans`, { headers: { authorization: `Bearer ${b.token}`, 'x-forkbell-profile': a.id } });
+  assert.deepEqual((await asBob.json()).scans, [], 'not even with her progress shared');
+  assert.equal((await b.call('DELETE', '/api/body-scans/2026-10-25')).status, 404);
+  assert.equal((await a.call('DELETE', '/api/body-scans/2026-10-25')).status, 200);
 });
 
 test('progress photos: only yours, never anyone else’s, even family you share everything with', async () => {

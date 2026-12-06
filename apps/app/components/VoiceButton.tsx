@@ -36,6 +36,8 @@ type Props = {
   big?: boolean;
   /** a quick tap does this instead of hands-free listening (hold still talks) */
   onTap?: () => void;
+  /** what VoiceOver calls the button; Bell's by default */
+  label?: string;
 };
 
 // A long press in a phone browser can open the text-selection / context menu and cancel the
@@ -43,7 +45,7 @@ type Props = {
 // types, so it's passed in as a plain props object (react-native-web forwards it).
 const webOnly: object = Platform.OS === 'web' ? { onContextMenu: (e: { preventDefault?: () => void }) => e.preventDefault?.() } : {};
 
-export function VoiceButton({ disabled, onHearing, onDone, onError, big, onTap, style }: Props) {
+export function VoiceButton({ disabled, onHearing, onDone, onError, big, onTap, style, label = 'Talk to Bell' }: Props) {
   const [listening, setListening] = useState(false);
   const finals = useRef<string[]>([]);
   const interim = useRef('');
@@ -274,7 +276,7 @@ export function VoiceButton({ disabled, onHearing, onDone, onError, big, onTap, 
       {...webOnly}
       style={[s.button, style, big && s.big, listening && s.on, disabled && { opacity: 0.4 }, Platform.OS === 'web' && (s.noSelect as object)]}
       accessibilityRole="button"
-      accessibilityLabel={listening ? 'Stop listening' : 'Talk to Bell'}
+      accessibilityLabel={listening ? 'Stop listening' : label}
       accessibilityHint="Hold to talk and let go to finish, or tap to start and tap again to finish."
       accessibilityState={{ busy: listening }}
     >

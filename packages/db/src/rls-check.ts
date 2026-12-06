@@ -218,6 +218,13 @@ try {
   assert.equal((await as(bob, (tx) => tx`select id from progress_photos`, alice)).length, 0, 'not even viewing her profile');
   await assert.rejects(as(bob, (tx) => tx`insert into progress_photos (user_id, date, pose, image, mime) values (${alice}, '2026-10-22', 'side', ${Buffer.alloc(200, 1)}, 'image/jpeg')`), "Bob can't add one for her");
 
+  // Body scans: only ever Alice's, like photos.
+  const outline = JSON.stringify(Array.from({ length: 20 }, (_, h) => [h, -10, 10]));
+  await as(alice, (tx) => tx`insert into body_scans (date, sites, front) values ('2026-10-22', '{"waist": 80}', ${outline}::jsonb)`);
+  assert.equal((await as(bob, (tx) => tx`select id from body_scans`)).length, 0, "Bob can't see Alice's body scans");
+  assert.equal((await as(bob, (tx) => tx`select id from body_scans`, alice)).length, 0, 'not even viewing her profile');
+  await assert.rejects(as(bob, (tx) => tx`insert into body_scans (user_id, date, sites, front) values (${alice}, '2026-10-23', '{}', ${outline}::jsonb)`), "Bob can't add one for her");
+
   // Alice still sees her own data.
   assert.equal((await as(alice, (tx) => tx`select * from diary_entries`)).length, 2, 'Alice sees her entries');
   assert.equal((await as(alice, (tx) => tx`select * from workout_sets`)).length, 1, 'Alice sees her sets');

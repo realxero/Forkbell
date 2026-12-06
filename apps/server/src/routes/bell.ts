@@ -248,6 +248,7 @@ export function bellRoutes(db: ReturnType<typeof connect>, internal: (path: stri
         userText: messages.filter((m) => m.role === 'user').slice(-3).map((m) => m.text).join('\n'),
         question: null as BellQuestion | null,
         water: null as { ml: number; date: string } | null,
+        workout: null,
         unit: (me?.unit ?? 'lb') as 'lb' | 'kg',
         photo: messages.some((m) => m.role === 'user' && m.image),
         searched: false,
@@ -290,6 +291,7 @@ export function bellRoutes(db: ReturnType<typeof connect>, internal: (path: stri
         }
       }
       const { proposals, question, water } = ctx;
+      const workout = ctx.workout ?? null;
       // Bell always answers with something you can act on, never an empty bubble.
       const fallback = question
         ? ''
@@ -297,12 +299,14 @@ export function bellRoutes(db: ReturnType<typeof connect>, internal: (path: stri
           ? 'Here’s what I’d log. Check the amounts and tap Add.'
           : water
             ? 'Tap Add to log the water.'
+          : workout
+            ? 'Here’s a workout for you. Tap Start when you’re ready.'
           : outOfTime
             ? 'The AI service is slow right now and I ran out of time. Try again in a moment, or ask about one thing at a time.'
             : unfinished
             ? 'That took more steps than I’m allowed. Try asking about one thing at a time.'
             : 'I didn’t get an answer from the model. Try asking again, or rephrase it.';
-      const body: BellReply = { reply: (unfinished || outOfTime) && !proposals.length && !water ? fallback : text || fallback, proposals, question, water };
+      const body: BellReply = { reply: (unfinished || outOfTime) && !proposals.length && !water && !workout ? fallback : text || fallback, proposals, question, water, workout };
       return { code: 200 as const, body };
     })();
     return startJob(c, userId, work);

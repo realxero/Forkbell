@@ -3,7 +3,7 @@
 // false and nothing here is ever called.
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
-import { base64ToBytes, type DepthScan } from '@forkbell/shared';
+import { base64ToBytes, type BodyFrame, type BodyScanInput, type DepthScan } from '@forkbell/shared';
 
 type Raw = {
   image: string;
@@ -18,7 +18,14 @@ type Raw = {
   cx: number;
   cy: number;
 };
-type Native = { isSupported(): boolean; capture(): Promise<Raw | null> };
+type RawBody = Omit<Raw, 'image' | 'imageWidth' | 'imageHeight'> & {
+  mask: string;
+  maskWidth: number;
+  maskHeight: number;
+  joints: BodyFrame['joints'];
+  gravity: [number, number, number];
+};
+type Native = { isSupported(): boolean; capture(): Promise<Raw | null>; captureBody(): Promise<Partial<Record<keyof BodyScanInput, RawBody[]>> | null> };
 
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<Native>('ForkbellDepth') : null;
 
@@ -45,11 +52,12 @@ export async function capturePlate(): Promise<PlateCapture | null> {
   if (!native) throw new Error('Measuring with LiDAR needs the Forkbell app on an iPhone Pro.');
   const raw = await native.capture();
   if (!raw) return null;
+  return { image: raw.image, imageWidth: raw.imageWidth, imageHeight: raw.imageHeight, ...depthOf(raw) };
+}
+
+function depthOf(raw: Omit<Raw, 'image' | 'imageWidth' | 'imageHeight'>): DepthScan {
   const depthBytes = base64ToBytes(raw.depth);
   return {
-    image: raw.image,
-    imageWidth: raw.imageWidth,
-    imageHeight: raw.imageHeight,
     width: raw.width,
     height: raw.height,
     depth: new Float32Array(depthBytes.buffer, depthBytes.byteOffset, Math.floor(depthBytes.byteLength / 4)),
@@ -59,4 +67,14 @@ export async function capturePlate(): Promise<PlateCapture | null> {
     cx: raw.cx,
     cy: raw.cy,
   };
+}
+
+/** The guided four-pose body scan on a tripod. Null if you cancelled. */
+export async function captureBody(): Promise<BodyScanInput | null> {
+  if (!native) throw new Error('The body scan needs the Forkbell app on an iPhone Pro.');
+  const raw = await native.captureBody();
+  if (!raw) return null;
+  const frames = (list: RawBody[] = []): BodyFrame[] =>
+    list.map((f) => ({ depth: depthOf(f), mask: { width: f.maskWidth, height: f.maskHeight, data: base64ToBytes(f.mask) }, joints: f.joints, gravity: f.gravity }));
+  return { front: frames(raw.front), left: frames(raw.left), back: frames(raw.back), right: frames(raw.right) };
 }

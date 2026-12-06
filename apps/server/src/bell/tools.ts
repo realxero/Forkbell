@@ -3,7 +3,7 @@ import { customAllowed } from './config.ts';
 // signed-in person, so row-level security applies); Bell never writes. Food
 // it wants to log comes back as proposals the person reviews and confirms,
 // and so does water.
-import { askArgsSchema, checkFood, parseWater, JUST_ESTIMATE, looksLikeDefaultAmount, per100Problems, proposeArgsSchema, type BellQuestion, type DiaryDay, type Food, type FoodProposal, type Meal, type Preferences, type FoodOrigin, type Per100, unitsFor, entryName, entryAmountText, sumMicros, MICROS, microText, shownMealSlots, DEFAULT_MEAL_NAMES } from '@forkbell/shared';
+import { areasLoaded, hasEquipment, onList, type Exercise, type WorkoutProposal, askArgsSchema, checkFood, parseWater, JUST_ESTIMATE, looksLikeDefaultAmount, per100Problems, proposeArgsSchema, type BellQuestion, type DiaryDay, type Food, type FoodProposal, type Meal, type Preferences, type FoodOrigin, type Per100, unitsFor, entryName, entryAmountText, sumMicros, MICROS, microText, shownMealSlots, DEFAULT_MEAL_NAMES } from '@forkbell/shared';
 import { env } from '../env.ts';
 import type { ToolSpec } from './providers.ts';
 
@@ -39,6 +39,28 @@ export const TOOLS: ToolSpec[] = [
     name: 'get_exercise',
     description: 'One exercise by name: personal records and recent sessions with weights and reps.',
     parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+  },
+  {
+    name: 'propose_workout',
+    description:
+      'Suggest a workout to do now, when they ask for one ("give me a leg day", "30 minutes, dumbbells only", "what should I train today?"). They see a card with the exercises and a Start button; nothing starts until they tap it, and the app fills in weights from their history. Check get_workouts first so you build around what they trained recently. Use exact exercise names from their library; a name that isn\'t found comes back with close matches to pick from.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'short, e.g. "Legs", "Upper body", "Push"' },
+        note: { type: 'string', description: 'one short line on why these, shown on the card' },
+        exercises: {
+          type: 'array',
+          description: '3 to 8 exercises, big compound lifts first',
+          items: {
+            type: 'object',
+            properties: { name: { type: 'string' }, sets: { type: 'number' }, rep_min: { type: 'number' }, rep_max: { type: 'number' } },
+            required: ['name', 'sets', 'rep_min', 'rep_max'],
+          },
+        },
+      },
+      required: ['name', 'exercises'],
+    },
   },
   {
     name: 'propose_water',
@@ -205,6 +227,8 @@ export interface ToolContext {
   question: BellQuestion | null;
   /** water proposed this turn */
   water?: { ml: number; date: string } | null;
+  /** a workout proposed this turn */
+  workout?: WorkoutProposal | null;
   unit?: 'lb' | 'kg';
   /** a photo came with this chat: a label or a plate */
   photo?: boolean;
@@ -227,6 +251,38 @@ export async function runTool(name: string, args: unknown, ctx: ToolContext): Pr
         ctx.searchText = `${ctx.searchText ?? ''} ${found}`;
       }
       return found;
+    }
+    case 'propose_workout': {
+      const raw = Array.isArray((args as { exercises?: unknown })?.exercises) ? ((args as { exercises: unknown[] }).exercises as Record<string, unknown>[]) : [];
+      if (!raw.length) return 'Give at least one exercise.';
+      const library = ((await ctx.call('/api/exercises')) as { exercises: Exercise[] }).exercises;
+      const setup = ctx.prefs.training;
+      const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const items: WorkoutProposal['items'] = [];
+      const problems: string[] = [];
+      for (const r of raw.slice(0, 8)) {
+        const want = norm(String(r.name ?? ''));
+        const found = library.find((x) => norm(x.name) === want) ?? (library.filter((x) => norm(x.name).includes(want)).length === 1 ? library.find((x) => norm(x.name).includes(want)) : undefined);
+        if (!found) {
+          const words = want.split(' ').filter((w) => w.length > 2);
+          const close = library.filter((x) => words.some((w) => norm(x.name).includes(w)) && hasEquipment(x, setup)).slice(0, 6).map((x) => x.name);
+          problems.push(`"${String(r.name)}" isn't in their library.${close.length ? ` Close: ${close.join(', ')}.` : ''}`);
+          continue;
+        }
+        if (!hasEquipment(found, setup)) problems.push(`${found.name} needs ${found.equipment}, which isn't in their setup.`);
+        else if (onList(found.name, setup.neverSuggest)) problems.push(`${found.name} is on their never-suggest list.`);
+        else if (areasLoaded(found.name, setup.protectedAreas).length) problems.push(`${found.name} loads their ${areasLoaded(found.name, setup.protectedAreas).join(', ')}, which they asked to go easy on.`);
+        else if (!items.some((i) => i.exercise.id === found.id)) {
+          const n = (v: unknown, lo: number, hi: number, d: number) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d);
+          const repMin = n(r.rep_min, 1, 100, 8);
+          items.push({ exercise: found, sets: n(r.sets, 1, 10, 3), repMin, repMax: Math.max(repMin, n(r.rep_max, 1, 100, 12)) });
+        }
+      }
+      if (problems.length) return `Not proposed yet. ${problems.join(' ')} Fix these and call propose_workout again with the whole list.`;
+      const name = String(a.name ?? '').trim().slice(0, 80) || 'Workout';
+      const note = String(a.note ?? '').trim().slice(0, 160) || null;
+      ctx.workout = { name, note, items };
+      return `Proposed "${name}" with ${items.length} exercise(s). They tap Start to begin it; weights come from their history. Tell them in a sentence or two, without listing every exercise again.`;
     }
     case 'propose_water': {
       const ml = parseWater(String(a.amount ?? ''), ctx.unit ?? 'lb');
@@ -454,6 +510,7 @@ ${opts.prefs.bell.askWhenUnsure
 - Give amount and unit the way they said it (1 serving, 11 fl oz, 2 slices, 4 oz) as well as grams; the app shows it that way.
 - For a restaurant, café or packaged item, it's one of them: amount 1, unit serving, serving_label like “1 burger” or “1 order”, and serving_g its typical weight, so it shows as 1 burger and the next is a tap.
 - grams is what they ate, never 100 just because foods are stored per 100 g. Use what they said, what the photo shows, their usual amount, or a typical portion.
+- To build a workout when they ask for one, use propose_workout: check get_workouts first, train what's most rested, big lifts first, 3 to 8 exercises, usually 3 sets of 6-12 (8-15 for small muscles and core). Fit the time they have (about 8-10 minutes per exercise with rests). They tap Start; never say it's started.
 - Never say you'll do something ("let me adjust that", "I'll update it") unless you call the tool for it in this same reply. If you can't do it, say so plainly.
 - To fix something already logged (they give the real calories, amount or food): call get_day, then propose the corrected item with replaces_entry_id set to the old entry's id, in this reply. The card shows it replaces the old one, which is removed when they tap Add.
 - When they give a calorie count from a label, menu or the restaurant, set expected_kcal to it and estimate=false: their number wins over any database.

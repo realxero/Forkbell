@@ -66,6 +66,10 @@ export const preferencesSchema = z.object({
     .default(DEFAULT_MEAL_SLOTS.map((s) => ({ ...s }))),
   /** count carbs as net carbs (total minus fiber), for keto and low-carb */
   netCarbs: z.boolean().default(false),
+  // Body scans you also measured with a tape: the last few [scan, tape] cm pairs for each site.
+  scanTape: z
+    .partialRecord(z.enum(['chest', 'waist', 'hips', 'thigh', 'arm']), z.array(z.tuple([z.number().min(5).max(300), z.number().min(5).max(300)])).max(5))
+    .default({}),
   /** a planned diet break at maintenance: until when (inclusive), and the goals to go back to */
   dietBreak: z
     .object({

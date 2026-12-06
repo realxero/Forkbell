@@ -93,6 +93,34 @@ test('Bell proposes water; nothing is logged until the person taps Add', async (
   assert.equal(two.body.water.ml, 1000, '"2 bottles" is 1 L');
 });
 
+test('Bell builds a workout from their library and setup; nothing starts until they tap Start', async () => {
+  const u = await newUser();
+  const me = (await u.call('GET', '/api/me')).body;
+  await u.call('PUT', '/api/me/preferences', { ...me.preferences, training: { ...me.preferences.training, equipment: ['dumbbell'] } });
+  const told: string[] = [];
+  const call = (exercises: unknown[]) => ({ role: 'assistant', content: '', tool_calls: [{ id: `w${told.length}`, type: 'function', function: { name: 'propose_workout', arguments: JSON.stringify({ name: 'Legs', exercises }) } }] });
+  script = (sent) => {
+    const last = sent.messages?.at(-1);
+    if (last?.role !== 'tool') return call([{ name: 'Back squat', sets: 3, rep_min: 5, rep_max: 8 }, { name: 'Moon squat', sets: 3, rep_min: 8, rep_max: 12 }]);
+    told.push(String(last.content));
+    if (told.length === 1) return call([{ name: 'goblet squat', sets: 4, rep_min: 8, rep_max: 12 }, { name: 'Dumbbell bench press', sets: 9, rep_min: 12, rep_max: 6 }]);
+    return { role: 'assistant', content: 'Here you go.' };
+  };
+  try {
+    const r = await ask(u, { messages: [{ role: 'user', text: 'give me a leg day' }], today: '2026-10-25', meal: 'lunch' });
+    assert.equal(r.status, 200, r.text);
+    assert.match(told[0]!, /Back squat needs barbell/);
+    assert.match(told[0]!, /"Moon squat" isn't in their library/);
+    assert.deepEqual(
+      r.body.workout.items.map((i: { exercise: { name: string }; sets: number; repMin: number; repMax: number }) => [i.exercise.name, i.sets, i.repMin, i.repMax]),
+      [['Goblet squat', 4, 8, 12], ['Dumbbell bench press', 9, 12, 12]],
+    );
+    assert.equal((await u.call('GET', '/api/workouts/open')).body.workout, null, 'not started by Bell');
+  } finally {
+    script = null;
+  }
+});
+
 test('Bell can search the web when SEARCH_URL is set, and a correction replaces the old entry', async () => {
   const u = await newUser();
   const today = '2026-10-25';
