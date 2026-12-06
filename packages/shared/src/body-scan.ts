@@ -10,8 +10,8 @@
 // camera sees your front surface, but the outline's edges are half your
 // thickness further back, so width and thickness are worked out together.
 // The circumference is then that of an oval (torso, thigh) or a circle
-// (upper arm). Real bodies aren't perfect ovals; `shapeFactor` is there to
-// calibrate against a tape measure.
+// (upper arm). Real bodies aren't perfect ovals, so scans you also measure
+// with a tape teach it your own correction for each site (tapeFactors).
 import { z } from 'zod';
 import type { DepthScan } from './plate-volume.ts';
 import { dateSchema } from './schemas.ts';
@@ -206,7 +206,7 @@ const LIMITS: Record<BodySite, [number, number]> = { chest: [50, 200], waist: [4
  * Chest, waist, hips, right thigh and right upper arm from a scan. Needs the
  * front and one side; the back and the other side make it steadier.
  */
-export function measureBody(scan: BodyScanInput, opts: { shapeFactor?: number } = {}): BodyScanResult {
+export function measureBody(scan: BodyScanInput): BodyScanResult {
   const problems: string[] = [];
   if (!scan.front.length || !scan.left.length) return { sites: {}, problems: ['The scan needs you from the front and from the side.'] };
   for (const f of [...scan.front, ...scan.left, ...(scan.back ?? []), ...(scan.right ?? [])]) {
@@ -216,7 +216,6 @@ export function measureBody(scan: BodyScanInput, opts: { shapeFactor?: number } 
   const fronts = scan.front.filter((f) => NEEDED.every((j) => f.joints?.[j])).map((f) => ({ f, reads: frontReads(f, f.joints as Record<BodyJoint, Px>) }));
   if (!fronts.length) return { sites: {}, problems: ['Couldn’t find your shoulders, hips and knees. Face the phone with all of you in view.'] };
   const sideFrames = [...scan.left, ...(scan.right ?? [])];
-  const factor = opts.shapeFactor ?? 1;
   const sites: BodyScanResult['sites'] = {};
 
   for (const site of BODY_SITES) {
@@ -234,9 +233,9 @@ export function measureBody(scan: BodyScanInput, opts: { shapeFactor?: number } 
     if (site === 'arm') {
       // Round enough: the outline's edges are one radius behind the near surface, so r = px·(z + r) / (2·fx).
       const radius = (px: number, z: number) => (px * z) / (2 * fx - px);
-      const each = reads.map((x) => 2 * Math.PI * radius(x.r.px, x.r.z) * 100 * factor);
+      const each = reads.map((x) => 2 * Math.PI * radius(x.r.px, x.r.z) * 100);
       const r = radius(median(reads.map((x) => x.r.px)), zNear);
-      const cm = 2 * Math.PI * r * 100 * factor;
+      const cm = 2 * Math.PI * r * 100;
       if (cm < LIMITS.arm[0] || cm > LIMITS.arm[1]) problems.push('Your arm looked wrong, so it was left out: hold it out from your side.');
       else sites.arm = { cm: r1(cm), spread: r1((Math.max(...each) - Math.min(...each)) / 2), heightM: heightAt(f0, v0, zNear + r) };
       continue;
@@ -268,11 +267,11 @@ export function measureBody(scan: BodyScanInput, opts: { shapeFactor?: number } 
       problems.push(`Couldn’t see your ${site} from the side.`);
       continue;
     }
-    const cm = ovalPerimeter(a, b) * 100 * factor;
+    const cm = ovalPerimeter(a, b) * 100;
     const each = [
       ...reads.map((x) => ovalPerimeter((x.r.px * (x.r.z + b)) / fx / 2, b)),
       ...sides.map((x) => ovalPerimeter(a, (x.r.px * (x.r.z + a)) / lens(x.f).fx / 2)),
-    ].map((m) => m * 100 * factor);
+    ].map((m) => m * 100);
     const [lo, hi] = LIMITS[site];
     if (cm < lo || cm > hi) {
       problems.push(`Your ${site} looked wrong, so it was left out.`);
@@ -336,3 +335,23 @@ export const bodyScanSchema = z.object({
 });
 export type BodyScanSave = z.infer<typeof bodyScanSchema>;
 export type SavedBodyScan = BodyScanSave & { id: string };
+
+/** Scans you also measured with a tape: the last few [scan, tape] cm pairs for each site. */
+export type TapePairs = Partial<Record<BodySite, [scan: number, tape: number][]>>;
+
+/** Add one checked pair, keeping the last five for that site. */
+export const withTape = (pairs: TapePairs, site: BodySite, scan: number, tape: number): TapePairs => ({ ...pairs, [site]: [...(pairs[site] ?? []), [scan, tape]].slice(-5) });
+
+/**
+ * Your own correction for each site: the middle value of tape ÷ scan over the
+ * pairs you checked. A pair more than 25% apart is left out as a slip (the
+ * wrong spot, or inches typed as cm).
+ */
+export function tapeFactors(pairs: TapePairs): Partial<Record<BodySite, number>> {
+  const out: Partial<Record<BodySite, number>> = {};
+  for (const site of BODY_SITES) {
+    const ratios = (pairs[site] ?? []).map(([scan, tape]) => tape / scan).filter((r) => r > 0.75 && r < 1.25);
+    if (ratios.length) out[site] = median(ratios);
+  }
+  return out;
+}

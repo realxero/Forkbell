@@ -400,8 +400,11 @@ outline and joints come from Apple's Vision on the phone, and the depth from
 LiDAR. Each measurement is worked out as an oval from the width (front) and
 the depth (side) at that height (`packages/shared/src/body-scan.ts`). You see
 the numbers with a ± for how much the frames disagreed, untick any that look
-wrong, and save; they join your tape measurements. Pictures and depth stay on
-the phone. There's no body-fat estimate: a phone can't measure that well
+wrong, and save; they join your tape measurements. Measured the same spot
+with a tape too? Type it beside the scan's number: the tape number is saved,
+and the pair is kept (the last five per spot, in your preferences) so later
+scans are adjusted by the middle value of tape ÷ scan. A pair more than 25%
+apart is ignored as a slip. Pictures and depth stay on the phone. There's no body-fat estimate: a phone can't measure that well
 enough to be worth showing.
 
 Each scan also keeps your outline, front and side, as rows of whole

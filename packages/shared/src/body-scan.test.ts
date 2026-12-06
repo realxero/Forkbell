@@ -2,7 +2,7 @@
 // must measure back to their real circumferences.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bodyOutline, measureBody, ovalPerimeter, type BodyFrame } from './body-scan.ts';
+import { bodyOutline, measureBody, ovalPerimeter, tapeFactors, withTape, type BodyFrame, type TapePairs } from './body-scan.ts';
 
 // Parts in the body's own frame: x across, z front to back, h metres above the floor.
 type Part = { up: true; cx: number; a: number; b: number; h0: number; h1: number } | { up: false; h: number; r: number; x0: number; x1: number };
@@ -96,4 +96,16 @@ test('the outline is close to life size: 1.5 m tall, and the waist 30 cm across'
   assert.ok(Math.abs(waist[2]! - waist[1]! - 30) <= 2, `waist ${waist[2]! - waist[1]!} cm across`);
   const legs = o.find((r) => r[0] === 40)!;
   assert.equal(legs.length, 5, 'two legs');
+});
+
+test('a tape measure teaches each site its own correction, and a slip is ignored', () => {
+  let pairs: TapePairs = {};
+  for (const [scan, tape] of [[88, 85], [87, 84.5], [89, 85.5], [88, 35]] as const) pairs = withTape(pairs, 'waist', scan, tape); // the last: inches typed as cm
+  const f = tapeFactors(withTape(pairs, 'arm', 33, 34));
+  assert.ok(Math.abs(f.waist! - 85 / 88) < 0.005, `waist × ${f.waist}`);
+  assert.equal(f.arm, 34 / 33);
+  assert.equal(f.hips, undefined, 'no tape, no change');
+  for (let i = 0; i < 7; i++) pairs = withTape(pairs, 'waist', 90, 90);
+  assert.equal(pairs.waist!.length, 5, 'keeps the last five');
+  assert.equal(tapeFactors(pairs).waist, 1);
 });
