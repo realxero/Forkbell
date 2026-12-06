@@ -8,7 +8,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BODY_SITES, measureBody, todayLocal, type BodyScanResult, type BodySite } from '@forkbell/shared';
+import { BODY_SITES, bodyOutline, measureBody, todayLocal, type BodyOutline, type BodyScanResult, type BodySite } from '@forkbell/shared';
 import { Pressable } from '../../components/Tap';
 import { BackLink } from '../../components/BackLink';
 import { buttons } from '../../lib/buttons';
@@ -27,6 +27,7 @@ export default function BodyScan() {
   const [stage, setStage] = useState<'start' | 'measuring' | 'review'>('start');
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BodyScanResult | null>(null);
+  const [outlines, setOutlines] = useState<{ front: BodyOutline; side: BodyOutline | null } | null>(null);
   const [skip, setSkip] = useState<Set<BodySite>>(new Set());
   const [saving, setSaving] = useState(false);
   const show = (cm: number) => `${Math.round((inches ? cm / CM_PER_IN : cm) * 10) / 10} ${inches ? 'in' : 'cm'}`;
@@ -42,6 +43,8 @@ export default function BodyScan() {
       const r = measureBody(cap);
       if (!Object.keys(r.sites).length) throw new Error(r.problems[0] ?? 'Couldn’t measure that one. Try again.');
       setResult(r);
+      const side = cap.left[0] ? bodyOutline(cap.left[0]) : [];
+      setOutlines({ front: bodyOutline(cap.front[0]!), side: side.length >= 20 ? side : null });
       setSkip(new Set());
       setStage('review');
     } catch (e) {
@@ -58,6 +61,9 @@ export default function BodyScan() {
       for (const kind of sites.filter((k) => !skip.has(k))) {
         await send('PUT', '/api/progress/measurements', { date, kind, value: result!.sites[kind]!.cm, unit: 'cm' }, { label: `${kind} measurement`, coalesceKey: `measure:${date}:${kind}` });
       }
+      // The outlines, for drawing this scan over another one later (Body scans on Progress).
+      const kept = Object.fromEntries(sites.filter((k) => !skip.has(k)).map((k) => [k, result!.sites[k]!.cm]));
+      if (outlines && outlines.front.length >= 20) await send('PUT', '/api/body-scans', { date, sites: kept, ...outlines }, { label: 'body scan', coalesceKey: `body-scan:${date}` });
       showToast('Measurements saved');
       router.back();
     } catch (e) {
@@ -98,7 +104,7 @@ export default function BodyScan() {
                 </View>
               ))}
             </View>
-            <Text style={type.small}>Scan at the same time of day, in the same clothes, for numbers you can compare. The pictures stay on your phone; only the measurements you save are kept.</Text>
+            <Text style={type.small}>Scan at the same time of day, in the same clothes, for numbers you can compare. The pictures stay on your phone; only the measurements and an outline of your shape are kept, and only you can see them.</Text>
             <Pressable onPress={() => void scan()} style={s.primary} accessibilityRole="button">
               <Ionicons name="body-outline" size={22} color={color.chalk} />
               <Text style={buttons.filledText}>Open the camera</Text>

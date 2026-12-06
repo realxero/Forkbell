@@ -404,6 +404,14 @@ wrong, and save; they join your tape measurements. Pictures and depth stay on
 the phone. There's no body-fat estimate: a phone can't measure that well
 enough to be worth showing.
 
+Each scan also keeps your outline, front and side, as rows of whole
+centimetres (a few KB, in `body_scans`). *Body scans* on Progress draws any
+two of them life size on the same floor: the later one filled in, the
+earlier one as a line over it, with the measurements and the change side by
+side. Like progress photos, scans are only ever yours: nobody you share with
+can see them, and Bell never reads them (Bell does see the measurements, as
+it sees tape ones). Scans taken on the iPhone show on the web too.
+
 ## Progress photos
 
 On the Progress tab: tap Front, Side or Back to take today's photo (the

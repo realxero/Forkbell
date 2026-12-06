@@ -2,7 +2,7 @@
 // must measure back to their real circumferences.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { measureBody, ovalPerimeter, type BodyFrame } from './body-scan.ts';
+import { bodyOutline, measureBody, ovalPerimeter, type BodyFrame } from './body-scan.ts';
 
 // Parts in the body's own frame: x across, z front to back, h metres above the floor.
 type Part = { up: true; cx: number; a: number; b: number; h0: number; h1: number } | { up: false; h: number; r: number; x0: number; x1: number };
@@ -83,4 +83,17 @@ test('a tilted phone or a missing side view is said plainly, with no numbers', (
   assert.deepEqual(tilted.sites, {});
   assert.match(tilted.problems[0]!, /Level the phone/);
   assert.match(measureBody({ front: scan.front, left: [] }).problems[0]!, /from the side/);
+});
+
+test('the outline is close to life size: 1.5 m tall, and the waist 30 cm across', () => {
+  const o = bodyOutline(scan.front[0]!);
+  const top = o.at(-1)![0]!;
+  // A little tall: the top and bottom edges are nearer the camera than your middle, so they spread
+  // further. Every scan has the same lean, so one drawn over another still lines up.
+  assert.ok(Math.abs(top - 150) <= 10, `${top} cm tall`);
+  const waist = o.find((r) => r[0] === 110)!;
+  assert.equal(waist.length, 3, 'one stretch across at the waist');
+  assert.ok(Math.abs(waist[2]! - waist[1]! - 30) <= 2, `waist ${waist[2]! - waist[1]!} cm across`);
+  const legs = o.find((r) => r[0] === 40)!;
+  assert.equal(legs.length, 5, 'two legs');
 });

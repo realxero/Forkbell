@@ -12,7 +12,9 @@
 // The circumference is then that of an oval (torso, thigh) or a circle
 // (upper arm). Real bodies aren't perfect ovals; `shapeFactor` is there to
 // calibrate against a tape measure.
+import { z } from 'zod';
 import type { DepthScan } from './plate-volume.ts';
+import { dateSchema } from './schemas.ts';
 
 export type BodyJoint = 'leftShoulder' | 'rightShoulder' | 'rightElbow' | 'leftHip' | 'rightHip' | 'leftKnee' | 'rightKnee';
 type Px = [u: number, v: number];
@@ -280,3 +282,57 @@ export function measureBody(scan: BodyScanInput, opts: { shapeFactor?: number } 
   }
   return { sites, problems };
 }
+
+/**
+ * Your outline at real size, for drawing one scan over another: rows from the
+ * feet up, 1 cm apart, each [height, left, right, left, right, …] in whole cm,
+ * across measured from your middle. Small (a few KB), so it's kept with the scan.
+ */
+export type BodyOutline = number[][];
+
+export function bodyOutline(f: BodyFrame): BodyOutline {
+  const { fx, fy, sx, sy } = lens(f);
+  // How far away you are: the median depth of you, plus a little, since the edges are further back than the front.
+  const zs: number[] = [];
+  let sumU = 0;
+  let count = 0;
+  let top = Infinity;
+  let bottom = -1;
+  for (let v = 0; v < f.mask.height; v++) {
+    for (let u = 0; u < f.mask.width; u++) {
+      if (!f.mask.data[v * f.mask.width + u]) continue;
+      sumU += u;
+      count++;
+      top = Math.min(top, v);
+      bottom = Math.max(bottom, v);
+      if (u % Math.ceil(sx) === 0 && v % Math.ceil(sy) === 0) {
+        const z = Number(f.depth.depth[Math.floor(v / sy) * f.depth.width + Math.floor(u / sx)]);
+        if (z > 0 && Number.isFinite(z)) zs.push(z);
+      }
+    }
+  }
+  if (!count) return [];
+  const z = median(zs) + 0.1;
+  const mid = sumU / count;
+  const out: BodyOutline = [];
+  for (let h = 0; ; h++) {
+    const v = Math.round(bottom - (h * 0.01 * fy) / z);
+    if (v < top) break;
+    const row = [h];
+    for (const [l, r] of runs(f, v)) row.push(Math.round(((l - mid) * z * 100) / fx), Math.round(((r - mid) * z * 100) / fx));
+    if (row.length > 1 && row.length <= 41) out.push(row);
+  }
+  return out.slice(0, 260);
+}
+
+const outlineSchema = z.array(z.array(z.number().int().min(-300).max(300)).min(3).max(41)).min(20).max(260);
+
+/** A saved scan: the measurements you kept, and the front and side outlines for drawing. */
+export const bodyScanSchema = z.object({
+  date: dateSchema,
+  sites: z.partialRecord(z.enum(['chest', 'waist', 'hips', 'thigh', 'arm']), z.number().min(5).max(300)).refine((s) => Object.keys(s).length > 0, 'Keep at least one measurement.'),
+  front: outlineSchema,
+  side: outlineSchema.nullable(),
+});
+export type BodyScanSave = z.infer<typeof bodyScanSchema>;
+export type SavedBodyScan = BodyScanSave & { id: string };

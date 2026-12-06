@@ -28,6 +28,7 @@ import { stretchRoutes } from './routes/stretches.ts';
 import { exportRoutes } from './routes/export.ts';
 import { shortcutRoutes } from './routes/shortcuts.ts';
 import { photoRoutes } from './routes/photos.ts';
+import { bodyScanRoutes } from './routes/body-scans.ts';
 import { recipeImportRoutes } from './routes/recipe-import.ts';
 import { planRoutes } from './routes/plans.ts';
 import { mcpRoutes } from './routes/mcp.ts';
@@ -154,6 +155,7 @@ api.route('/stretches', stretchRoutes());
 api.route('/export', exportRoutes(database));
 // Progress photos: always yours only (not in SHAREABLE, and the database checks too).
 api.route('/photos', photoRoutes(database));
+api.route('/body-scans', bodyScanRoutes(database));
 // Importing workouts from Strong, Hevy or FitNotes (your own account only).
 api.route('/import', importRoutes(database));
 

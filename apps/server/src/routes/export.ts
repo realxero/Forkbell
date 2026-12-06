@@ -34,6 +34,7 @@ const TABLES = {
   fasts: t.fasts,
   // the list of photos (date and pose); the pictures themselves are in the nightly backup
   progressPhotos: t.progressPhotos,
+  bodyScans: t.bodyScans,
 } as const;
 
 /**

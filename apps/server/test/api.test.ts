@@ -347,6 +347,27 @@ test('workouts keep supersets and drop sets; drop sets never set records', async
   assert.match(csv.text, /,yes,\r\n/, 'the drop set is marked in the CSV');
 });
 
+test('body scans: one per day, a rescan replaces it, and only ever yours', async () => {
+  const a = await newUser('Alice');
+  const b = await newUser('Bob');
+  const front = Array.from({ length: 160 }, (_, h) => [h, -15, 15]);
+  const scan = { date: '2026-10-25', sites: { waist: 82.4, hips: 98 }, front, side: null };
+  assert.equal((await a.call('PUT', '/api/body-scans', scan)).status, 200);
+  assert.equal((await a.call('PUT', '/api/body-scans', { ...scan, sites: { waist: 81 } })).status, 200);
+  const mine = (await a.call('GET', '/api/body-scans')).body.scans;
+  assert.equal(mine.length, 1, 'the rescan replaced it');
+  assert.deepEqual(mine[0].sites, { waist: 81 });
+  assert.equal((await a.call('PUT', '/api/body-scans', { ...scan, front: [[0, 1.5, 2]] })).status, 400, 'an outline has to look like one');
+  assert.equal((await a.call('PUT', '/api/body-scans', { ...scan, sites: { neck: 40 } })).status, 400);
+
+  const invite = await a.call('POST', '/api/shares/invites', { permissions: ['progress_read'] });
+  await b.call('POST', '/api/shares/accept', { code: invite.body.code });
+  const asBob = await fetch(`${BASE}/api/body-scans`, { headers: { authorization: `Bearer ${b.token}`, 'x-forkbell-profile': a.id } });
+  assert.deepEqual((await asBob.json()).scans, [], 'not even with her progress shared');
+  assert.equal((await b.call('DELETE', '/api/body-scans/2026-10-25')).status, 404);
+  assert.equal((await a.call('DELETE', '/api/body-scans/2026-10-25')).status, 200);
+});
+
 test('progress photos: only yours, never anyone else’s, even family you share everything with', async () => {
   const a = await newUser('Alice');
   const b = await newUser('Bob');
