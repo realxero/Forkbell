@@ -6,6 +6,7 @@ import {
   sumEntries,
   weightTrend,
   type DiaryDay,
+  type WorkoutProposal,
   type DiaryEntry,
   type Food,
   type FoodCandidate,
@@ -171,16 +172,18 @@ export const stopWaiting = () => updateCache(WAITING, () => undefined);
  * Start a workout. Online, the server fills in this session's suggested
  * weights. Offline, it starts from the routine on the device with empty sets.
  */
-export async function startWorkout(date: string, routineId?: string, generate = false): Promise<Workout> {
+export async function startWorkout(date: string, routineId?: string, generate = false, plan?: WorkoutProposal): Promise<Workout> {
   const id = newId();
   const startedAt = new Date().toISOString();
   // The clock waits for Start workout on the workout screen (or the first ticked set).
   writeCache(WAITING, id);
-  const r = await send<{ workout: Workout }>('POST', '/api/workouts', { id, date, startedAt, ...(routineId ? { routineId } : {}), ...(generate ? { generate } : {}) }, { label: 'Start workout' });
+  const r = await send<{ workout: Workout }>('POST', '/api/workouts', { id, date, startedAt, ...(routineId ? { routineId } : {}), ...(generate ? { generate } : {}), ...(plan ? { plan: { name: plan.name, items: plan.items.map((x) => ({ exerciseId: x.exercise.id, sets: x.sets, repMin: x.repMin, repMax: x.repMax })) } } : {}) }, { label: 'Start workout' });
   let workout: Workout;
   if (!r.queued && r.data?.workout) workout = r.data.workout;
   else {
-    const routine = readCache<{ programs: Program[] }>('/api/programs')?.programs.flatMap((p) => p.routines).find((x) => x.id === routineId);
+    const routine = plan
+      ? { name: plan.name, exercises: plan.items.map((x) => ({ exercise: x.exercise, restSeconds: x.exercise.restSeconds, sets: x.sets, repMin: x.repMin, repMax: x.repMax, superset: null })) }
+      : readCache<{ programs: Program[] }>('/api/programs')?.programs.flatMap((p) => p.routines).find((x) => x.id === routineId);
     workout = {
       id,
       date,

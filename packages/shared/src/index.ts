@@ -37,6 +37,7 @@ export * from './photos.ts';
 export * from './fasting.ts';
 export * from './cardio.ts';
 export * from './rest-coach.ts';
+export * from './spoken-set.ts';
 export * from './workout-import.ts';
 export * from './amounts.ts';
 export * from './micros.ts';

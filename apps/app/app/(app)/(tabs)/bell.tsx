@@ -1,6 +1,7 @@
 import { askBell, BellStopped } from '../../../lib/bell-ask';
 import { OriginTag } from '../../../components/OriginTag';
 import { WaterProposal } from '../../../components/WaterProposal';
+import { WorkoutProposalCard } from '../../../components/WorkoutProposalCard';
 import { speak } from '../../../lib/speak';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -8,7 +9,7 @@ import { Pressable } from '../../../components/Tap';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { bellHistory, bellMood, forAmount, imageLinkIn, JUST_ESTIMATE, mealForTime, todayLocal, type BellMood, type BellQuestion, type FoodProposal, type Meal, amountFromGrams, parseQuantity, unitFor, unitsFor } from '@forkbell/shared';
+import { bellHistory, bellMood, forAmount, imageLinkIn, JUST_ESTIMATE, mealForTime, todayLocal, type BellMood, type BellQuestion, type FoodProposal, type Meal, type WorkoutProposal, amountFromGrams, parseQuantity, unitFor, unitsFor } from '@forkbell/shared';
 import { api } from '../../../lib/api';
 import { problem, unreachable } from '../../../lib/problem';
 import { showToast } from '../../../lib/toast';
@@ -32,6 +33,7 @@ type Message = {
   image?: string;
   proposals?: FoodProposal[];
   water?: { ml: number; date: string };
+  workout?: WorkoutProposal;
   added?: boolean;
   /** which of the proposals are already in the diary, when only some went in */
   addedItems?: number[];
@@ -157,7 +159,7 @@ export default function Bell() {
       );
       if (stop.signal.aborted) return;
       const mood = bellMood({ userText: opts.body, reply: r.reply, question: r.question });
-      setMessages([...next, { role: 'assistant', text: r.reply, proposals: r.proposals.length ? r.proposals : undefined, water: r.water ?? undefined, question: r.question ?? undefined, mood }]);
+      setMessages([...next, { role: 'assistant', text: r.reply, proposals: r.proposals.length ? r.proposals : undefined, water: r.water ?? undefined, workout: r.workout ?? undefined, question: r.question ?? undefined, mood }]);
       // Read the answer aloud: always, or when you asked by voice (Settings → Bell).
       const aloud = prefs.readAloud === 'always' || (prefs.readAloud !== 'never' && opts.spoken);
       if (aloud) void speak(r.reply);
@@ -316,6 +318,7 @@ export default function Bell() {
                   />
                 )}
                 {m.water && <WaterProposal ml={m.water.ml} date={m.water.date} onAdded={() => setExcited(true)} />}
+                {m.workout && <WorkoutProposalCard plan={m.workout} />}
                 {m.question && <Question q={m.question} answered={m.answered} live={i === lastIndex && !busy} onAnswer={(a) => send(a, { answering: i })} />}
               </View>
             </View>

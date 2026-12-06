@@ -117,6 +117,22 @@ test('Pick for me starts a workout of built-in exercises for the most rested mus
   assert.notEqual(w.name, 'Workout');
 });
 
+test("a workout Bell suggested starts with its exercises, in order, and skips anyone else's", async () => {
+  const u = await newUser();
+  const other = await newUser();
+  const lib = (await u.call('GET', '/api/exercises')).body.exercises as { id: string; name: string }[];
+  const [a, b] = [lib.find((x) => x.name === 'Back squat') ?? lib[0]!, lib.find((x) => x.name === 'Bench press') ?? lib[1]!];
+  const theirs = (await other.call('POST', '/api/exercises', { name: 'Secret lift', muscle: 'chest', equipment: 'barbell', kind: 'weight' })).body;
+  const plan = { name: 'Legs and chest', items: [{ exerciseId: a.id, sets: 4, repMin: 5, repMax: 8 }, { exerciseId: theirs.exercise.id, sets: 3, repMin: 8, repMax: 12 }, { exerciseId: b.id, sets: 3, repMin: 12, repMax: 8 }] };
+  const r = await u.call('POST', '/api/workouts', { date: '2026-10-25', plan });
+  assert.equal(r.status, 201, explain(JSON.stringify(r.body)));
+  const w = r.body.workout;
+  assert.equal(w.name, 'Legs and chest');
+  assert.deepEqual(w.exercises.map((e: { exercise: { id: string } }) => e.exercise.id), [a.id, b.id]);
+  assert.deepEqual([w.exercises[0].sets.length, w.exercises[0].repMin, w.exercises[0].repMax], [4, 5, 8]);
+  assert.deepEqual([w.exercises[1].repMin, w.exercises[1].repMax], [8, 12], 'a backwards range is put right');
+});
+
 test('a diet break that has ended gives the old goals back', async () => {
   const u = await newUser();
   const me = (await u.call('GET', '/api/me')).body;

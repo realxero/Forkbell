@@ -357,6 +357,16 @@ export const startWorkoutSchema = z.object({
   routineId: z.string().uuid().nullish(),
   /** pick the exercises for me: the most rested muscles */
   generate: z.boolean().optional(),
+  /** a workout Bell suggested and the person chose to start: exercises with sets and a rep range */
+  plan: z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      items: z
+        .array(z.object({ exerciseId: z.string().uuid(), sets: z.number().int().min(1).max(10), repMin: z.number().int().min(1).max(100), repMax: z.number().int().min(1).max(100) }))
+        .min(1)
+        .max(15),
+    })
+    .optional(),
   /** when the workout really started, for ones started offline and sent later */
   startedAt: z.string().datetime({ offset: true }).optional(),
   /** logging a workout you already did: when it ended (it's saved as finished) */
