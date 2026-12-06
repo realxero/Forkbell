@@ -17,29 +17,41 @@ public class ForkbellDepthModule: Module {
     }
 
     AsyncFunction("capture") { (promise: Promise) in
-      guard ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) else {
-        promise.reject("ERR_NO_LIDAR", "This iPhone doesn’t have LiDAR.")
-        return
-      }
-      guard let presenter = self.appContext?.utilities?.currentViewController() else {
-        promise.reject("ERR_NO_VIEW", "Couldn’t open the LiDAR camera.")
-        return
-      }
-      let camera = DepthCaptureViewController()
-      camera.modalPresentationStyle = .fullScreen
-      camera.onFinish = { [weak camera] result in
-        camera?.dismiss(animated: true) {
-          switch result {
-          case .cancelled: promise.resolve(nil)
-          case .captured(let dict): promise.resolve(dict)
-          case .failed(let message): promise.reject("ERR_CAPTURE", message)
-          }
-        }
-      }
-      presenter.present(camera, animated: true)
+      self.present(DepthCaptureViewController(), promise)
+    }
+    .runOnQueue(DispatchQueue.main)
+
+    AsyncFunction("captureBody") { (promise: Promise) in
+      self.present(BodyCaptureViewController(), promise)
     }
     .runOnQueue(DispatchQueue.main)
   }
+
+  private func present<C: UIViewController & CaptureScreen>(_ camera: C, _ promise: Promise) {
+    guard ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) else {
+      promise.reject("ERR_NO_LIDAR", "This iPhone doesn’t have LiDAR.")
+      return
+    }
+    guard let presenter = self.appContext?.utilities?.currentViewController() else {
+      promise.reject("ERR_NO_VIEW", "Couldn’t open the LiDAR camera.")
+      return
+    }
+    camera.modalPresentationStyle = .fullScreen
+    camera.onFinish = { [weak camera] result in
+      camera?.dismiss(animated: true) {
+        switch result {
+        case .cancelled: promise.resolve(nil)
+        case .captured(let dict): promise.resolve(dict)
+        case .failed(let message): promise.reject("ERR_CAPTURE", message)
+        }
+      }
+    }
+    presenter.present(camera, animated: true)
+  }
+}
+
+protocol CaptureScreen: AnyObject {
+  var onFinish: ((DepthCaptureResult) -> Void)? { get set }
 }
 
 enum DepthCaptureResult {
@@ -48,7 +60,7 @@ enum DepthCaptureResult {
   case failed(String)
 }
 
-final class DepthCaptureViewController: UIViewController, ARSessionDelegate {
+final class DepthCaptureViewController: UIViewController, ARSessionDelegate, CaptureScreen {
   var onFinish: ((DepthCaptureResult) -> Void)?
   private let sceneView = ARSCNView()
   private let shutter = UIButton(type: .custom)
@@ -189,7 +201,17 @@ final class DepthCaptureViewController: UIViewController, ARSessionDelegate {
       let jpeg = context.jpegRepresentation(of: photo, colorSpace: space, options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.75])
     else { return .failed("Couldn’t save the photo.") }
 
-    guard let depthPixels = readPixels(depthMap, Float32.self) else { return .failed("Couldn’t read the depth map.") }
+    guard let fields = depthFields(imageW: imageW, imageH: imageH, intrinsics: intrinsics, depthMap: depthMap, confidenceMap: confidenceMap) else { return .failed("Couldn’t read the depth map.") }
+    var out: [String: Any] = fields
+    out["image"] = "data:image/jpeg;base64," + jpeg.base64EncodedString()
+    out["imageWidth"] = Int(photo.extent.width.rounded())
+    out["imageHeight"] = Int(photo.extent.height.rounded())
+    return .captured(out)
+  }
+
+  /// The depth map and its confidence, upright, with the lens numbers in depth-map pixels.
+  static func depthFields(imageW: Int, imageH: Int, intrinsics: simd_float3x3, depthMap: CVPixelBuffer, confidenceMap: CVPixelBuffer?) -> [String: Any]? {
+    guard let depthPixels = readPixels(depthMap, Float32.self) else { return nil }
     let (dw, dh, depth) = depthPixels
     let confidence = confidenceMap.flatMap { readPixels($0, UInt8.self) }
 
@@ -202,9 +224,6 @@ final class DepthCaptureViewController: UIViewController, ARSessionDelegate {
     let cy = Double(intrinsics[2][1]) * sy
 
     var out: [String: Any] = [
-      "image": "data:image/jpeg;base64," + jpeg.base64EncodedString(),
-      "imageWidth": Int(photo.extent.width.rounded()),
-      "imageHeight": Int(photo.extent.height.rounded()),
       "depth": data(rotateClockwise(depth, dw, dh)).base64EncodedString(),
       "width": dh,
       "height": dw,
@@ -216,7 +235,7 @@ final class DepthCaptureViewController: UIViewController, ARSessionDelegate {
     if let c = confidence, c.0 == dw, c.1 == dh {
       out["confidence"] = data(rotateClockwise(c.2, dw, dh)).base64EncodedString()
     }
-    return .captured(out)
+    return out
   }
 
   static func readPixels<T>(_ buffer: CVPixelBuffer, _ type: T.Type) -> (Int, Int, [T])? {

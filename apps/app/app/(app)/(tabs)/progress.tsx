@@ -31,6 +31,7 @@ import type { FoodCheckIn } from '@forkbell/shared';
 import { HealthCard } from '../../../components/HealthCard';
 import { ProgressPhotosCard } from '../../../components/ProgressPhotos';
 import { useViewing } from '../../../lib/profile';
+import { lidarSupported } from '../../../modules/forkbell-depth';
 import { color, radius, space, type, textSize } from '../../../lib/theme';
 import { SkeletonCards } from '../../../components/Skeleton';
 import { buttons } from '../../../lib/buttons';
@@ -757,6 +758,12 @@ function MeasurementsCard({ p, units, onSave }: { p: Progress; units: Units; onS
       <TitleWithInfo title="Measurements">
         Tape around the same spot each time, or track anything else with your own unit. Today’s value replaces any earlier one from today.
       </TitleWithInfo>
+      {lidarSupported && !viewing && (
+        <Pressable onPress={() => router.push('/body-scan')} style={[buttons.link, s.row]} accessibilityRole="button" accessibilityHint="Measures chest, waist, hips, thigh and arm with the LiDAR camera on a tripod">
+          <Ionicons name="body-outline" size={18} color={color.accent} />
+          <Text style={[type.body, { color: color.accent, fontWeight: '700' }]}>Measure with a body scan</Text>
+        </Pressable>
+      )}
       {list.map((m) => {
         const isOpen = open === m.kind;
         const summary = (

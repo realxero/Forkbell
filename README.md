@@ -390,6 +390,20 @@ notifies you when the goal is reached; *End fast* (or *End early*) stops it.
 Fasts that reach their goal build a streak. It works offline, is in Export,
 and people you share wellbeing with can see it.
 
+## Body scan (iPhone Pro)
+
+On an iPhone with LiDAR, *Measure with a body scan* on Progress → Measurements
+measures chest, waist, hips, right thigh and right upper arm. Stand the phone
+upright on a tripod about 2 m away; once it's level, tap Start and step back.
+Its voice turns you through four still poses (front, both sides, back). Your
+outline and joints come from Apple's Vision on the phone, and the depth from
+LiDAR. Each measurement is worked out as an oval from the width (front) and
+the depth (side) at that height (`packages/shared/src/body-scan.ts`). You see
+the numbers with a ± for how much the frames disagreed, untick any that look
+wrong, and save; they join your tape measurements. Pictures and depth stay on
+the phone. There's no body-fat estimate: a phone can't measure that well
+enough to be worth showing.
+
 ## Progress photos
 
 On the Progress tab: tap Front, Side or Back to take today's photo (the
