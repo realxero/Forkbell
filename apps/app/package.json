@@ -17,8 +17,8 @@
     "@expo/vector-icons": "^15.1.1",
     "@forkbell/shared": "workspace:*",
     "@kingstinct/react-native-healthkit": "16.2.0",
-    "@mediapipe/tasks-vision": "1.2.3",
-    "@react-native-community/datetimepicker": "9.3.0",
+    "@mediapipe/tasks-vision": "1.5.0",
+    "@react-native-community/datetimepicker": "9.3.1",
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",
     "expo": "~58.0.17",
@@ -57,6 +57,6 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "esbuild": "^0.28.2",
-    "typescript": "~7.0.2"
+    "typescript": "~7.1.2"
   }
 }

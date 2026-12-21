@@ -12,16 +12,16 @@
   "dependencies": {
     "@forkbell/db": "workspace:*",
     "@forkbell/shared": "workspace:*",
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.23",
+    "hono": "^4.13.27",
     "openid-client": "^6.9.1",
     "postgres": "^4.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "typescript": "~7.0.2",
-    "@types/node": "^22.20.7"
+    "typescript": "~7.1.2",
+    "@types/node": "^22.20.8"
   }
 }
